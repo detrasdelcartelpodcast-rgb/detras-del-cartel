@@ -1,3 +1,69 @@
+## 🔧 28-11-2026 (tarde) — LOTE DE ARREGLOS AUTÓNOMOS: bugs reales + SEO + seguridad de código
+
+Vic pidió un informe de auditoría externo (SEO/AEO/GEO + código + Supabase) y, tras verificar
+línea por línea cada hallazgo contra el código real (no se tomó nada por cierto sin leerlo),
+pidió arreglar todo lo que se pudiera de forma autónoma antes de irse, dejando la web andando.
+Commit `213adb4`, pusheado y desplegado; verificado en vivo con curl después del deploy.
+
+**Bugs reales corregidos (los tres, confirmados en el código antes de tocar):**
+- `src/Consultas.jsx` → `anotar()`: agregar una nota a una consulta "nueva" la pasaba a
+  `en_curso` **sin pasar por `cambiarSituacion()`**, que es la función que exige tener un
+  próximo paso. Dos caminos para la misma regla, uno sin candado. Ahora `anotar()` solo avanza
+  si ya hay `proximo_paso`.
+- Fechas en UTC en vez de huso de Buenos Aires (Argentina es UTC-3 fijo, sin horario de
+  verano): "vencidas", el filtro "Entre fechas" y el nombre del Excel corrían mal desde las
+  21:00 ART. Se agregó `diaArgentina()`.
+- `ThemeToggle` en `/consultas` y `/privacidad` se llamaba sin props (`theme`, `onToggle`):
+  el botón no hacía nada. Conectado a `useTheme()` en los dos.
+- `lib/consultas.js` → `demasiadasEnElMinuto()`: si Supabase respondía error, no había
+  `if (!r.ok)` y se interpretaba como "no hay freno" (dejaba pasar en vez de frenar). Ahora
+  cierra ante la duda.
+
+**SEO (todo verificado con curl en producción después del deploy):**
+- `/privacidad` y `/consultas` heredaban el `<title>` y el `canonical` de la portada (ambas son
+  `'use client'`, no pueden exportar `metadata`). Se les creó `layout.jsx` propio — a `/consultas`
+  además con `robots: noindex` (una capa más sobre las 4 que ya existían, no las reemplaza).
+- `lang="es"` → `lang="es-AR"` (coincide con `og:locale` e `inLanguage` del JSON-LD, que ya
+  estaban bien desde el 11-10).
+- `app/sitemap.js` usaba `new Date()` en cada pedido — Google ignora una fecha que cambia
+  siempre. Ahora son fechas reales a mano.
+- `WebSite.publisher` en `app/datos-estructurados.js` apuntaba al `PodcastSeries`, inválido en
+  Schema.org (tiene que ser `Organization` o `Person`). Se agregó un nodo `Organization` y se
+  corrigió la referencia.
+- `favicon.ico`, `apple-icon.png` (180×180) y `manifest.js` daban 404: generados desde
+  `app/icon.svg` con ImageMagick (ya instalado en la Mac), fondo blanco para el apple-icon.
+  `poweredByHeader: false` en `next.config.mjs` (no anunciar el framework en la cabecera).
+  `\n` final del `opengraph-image.alt.txt` eliminado.
+- El enlace de Spotify daba 404 en vivo (se pegó el 21-09 antes de publicar el episodio 1).
+  Vuelto a "PRÓXIMAMENTE", con el mismo mecanismo que ya usaba Apple Podcasts.
+
+**Dependencias:** `next` 16.4.0 → 16.4.6 (parchea los 2 RCE sin autenticación que habían hecho
+frenar el build hoy a la mañana) y se eliminó `eslint-config-next` (no se usaba — no hay ningún
+`.eslintrc` en el repo — y traía 8 vulnerabilidades moderadas de sus dependencias). Queda 1
+vulnerabilidad moderada (CPU en `postcss-selector-parser`, solo en build, no en runtime): no se
+tocó porque forzaría subir Tailwind de versión mayor, más riesgo que beneficio para hoy.
+
+**NO se tocó (necesita a Vic, ver abajo lo que hace falta):**
+- `sql/06_cierre_seguridad_28_11.sql`: **preparado, no aplicado.** Dos arreglos de verdad
+  confirmados en el SQL (no solo en el informe): la política de `consulta_notas` para
+  corregir/borrar notas no revisaba `autorizados` (alguien revocado podría seguir editando sus
+  notas viejas si conserva la sesión de Google), y el trigger `tocar_actualizado_en()` no tenía
+  `search_path` fijo (aviso del Security Linter). No se pudo aplicar desde acá: el `supabase` CLI
+  de esta Mac está logueado con la cuenta de Inmovalue, no con la del podcast (cuentas separadas
+  a propósito). Pegar el archivo entero en el SQL Editor de Supabase del podcast.
+- SPF/DMARC en Hostinger: `dig TXT detrasdelcartel.com` y `dig TXT _dmarc.detrasdelcartel.com`
+  siguen vacíos. Sin acceso al panel de DNS desde acá. Registros sugeridos abajo.
+- El anti-spam del formulario (`demora` y el honeypot `web` los manda el propio navegador, se
+  saltean con solo mandar `demora: 5000` u omitir `web`) sigue débil de fondo — lo que se arregló
+  es solo el "deja pasar si Supabase falla". Un arreglo serio pide Cloudflare Turnstile, que
+  necesita una cuenta/clave que no existe todavía: no es para hoy, tampoco urgente con 0 tráfico.
+- La contradicción de `/privacidad` (dice "nuestras dos cuentas personales, con verificación en
+  dos pasos"; en la práctica es una sola cuenta Gmail compartida) y los backups diarios sin
+  cifrar en iCloud: es una decisión de Vic (¿accesos individuales de verdad, o cambiar el texto
+  para que diga la verdad?), no algo que se resuelva solo.
+
+Detalle completo de seguridad: `SEGURIDAD.md`. Detalle del buzón: `MODULO_CONSULTAS.md`.
+
 ## 🚀 28-11-2026 — SE ABRIÓ EL SITIO A LOS BUSCADORES, antes del primer episodio
 
 Vic: los 3 primeros episodios ya están grabados y en edición, publicación en ~10 días; no tenía

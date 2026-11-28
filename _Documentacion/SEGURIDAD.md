@@ -1,6 +1,6 @@
 # SEGURIDAD — Detrás del Cartel
 
-> Actualizado **2026-11-28** (se abrió el sitio a los buscadores; ver abajo). Antes: 27-09 (módulo de consultas, ver `MODULO_CONSULTAS.md`) · 21-09. Marco: reglas de seguridad de Vic (globales) + protocolo `AppEcosystem/protocol/04_SECURITY_RULES.md`. Auditado desde el CÓDIGO, no desde documentación.
+> Actualizado **2026-11-28 (tarde)** — lote de arreglos autónomos tras un informe de auditoría externo (bugs reales + SEO + `next` parchado), ver `HANDOVER.md`. Antes: 28-11 (se abrió el sitio a los buscadores) · 27-09 (módulo de consultas, ver `MODULO_CONSULTAS.md`) · 21-09. Marco: reglas de seguridad de Vic (globales) + protocolo `AppEcosystem/protocol/04_SECURITY_RULES.md`. Auditado desde el CÓDIGO, no desde documentación.
 
 ## Reglas que aplican igual que en el ecosistema
 1. Directorio prohibido de iCloud: nunca se accede.
@@ -35,7 +35,7 @@ camino formulario → base → buzón, y los Security Advisors de Supabase entra
 | Datos personales | 🟢 Desde el 27-09 se recolectan por el formulario, **con las defensas puestas**: validación y escritura solo en el servidor, RLS cerrado, antirrobots (campo trampa + tiempo mínimo), freno de avalancha sin guardar IP, consentimiento explícito para usar el caso al aire, y anonimato garantizado por la base. Detalle y pruebas: `MODULO_CONSULTAS.md`. ✅ **Política de privacidad** publicada en `/privacidad` (27-09), enlazada desde el pie y desde el formulario |
 | Claves de Supabase | ✅ La `secret` solo en el servidor (verificado: no aparece en `dist/` ni en el historial de git). La `publishable` viaja al navegador a propósito y no sirve sin sesión autorizada (probado: devuelve vacío) |
 | Acceso al buzón `/consultas` | ✅ Login de Google + lista de autorizados en la base. **Probado con otra cuenta: ve 0 consultas, 0 anotaciones, 0 autorizados**, y no puede agregarse a la lista ni modificar nada |
-| `npm audit` | ✅ 0 en producción · 🟡 2 en desarrollo (esbuild/vite; solo servidor local; fix = subir Vite, cambio mayor) |
+| `npm audit` | ✅ `next` 16.4.0 → **16.4.6** (28-11, 2 RCE sin autenticación parchados) · `eslint-config-next` eliminado (no se usaba, traía 8 vulnerabilidades moderadas) · 🟡 queda 1 moderada (`postcss-selector-parser`, CPU en build, no en runtime; requiere subir Tailwind de versión mayor) |
 | `noindex` | ✅ **Abierto desde el 28-11-2026** (las 3 capas de la portada; el buzón `/consultas` y `/api/` siguen con sus 4 capas propias, sin tocar). Detalle y por qué antes del primer episodio: `LANZAMIENTO.md` |
 | Contenido de desarrollo fuera de producción | ✅ Barra de dispositivos, `?demo=1`, `logos-preview.html`, logos/banners/portadas sin uso: no llegan al build |
 
@@ -139,7 +139,12 @@ mail, pasar las políticas a `auth.uid()` antes.**
 - [ ] Conectar el dominio (DNS) y revisar que HTTPS/HSTS funcionen en `detrasdelcartel.com` — el dominio YA responde hoy; falta revisar si quedó pendiente algo de DNS
 - [ ] Revisar promesas públicas (frecuencia de episodios)
 - [ ] `git ls-files` sin `.env`, claves ni datos personales
-- [ ] 🟡 Al compilar (28-11), Next avisó una vulnerabilidad de seguridad conocida en la versión instalada (16.4.0). No se actualizó esta sesión para no mezclarlo con el cambio de SEO; evaluar `next upgrade --agent=security` en un worktree aparte.
+- [x] ~~Next con vulnerabilidad conocida~~ — corregido el 28-11 (tarde): `next` 16.4.0 → 16.4.6, `eslint-config-next` (no usado) eliminado. Build + 33 tests + deploy verificados.
 - [x] **Política de privacidad** en la web (hecha el 27-09; mantenerla al día si se agrega analítica o newsletter)
+- [ ] 🔴 **`/privacidad` dice una cosa que no es cierta hoy:** promete "dos cuentas personales con verificación en dos pasos", pero Vic y Daniel entran con UNA cuenta Gmail compartida (`CUENTA_DEL_PODCAST` en `src/Consultas.jsx`). Decisión de Vic, no técnica: ¿pasar a cuentas individuales en `autorizados` (ya está la tabla, solo falta usarla) o reescribir el texto para que diga la verdad?
+- [ ] Backups diarios de `/consultas` (`_scripts/backup_cartel_supabase.py`) se guardan sin cifrar en iCloud y no están declarados en `/privacidad`. Cifrar antes de subir (`age` o `gpg`) y alinear el texto.
+- [ ] `sql/06_cierre_seguridad_28_11.sql` **preparado, sin aplicar** (28-11, tarde): RLS de `consulta_notas` no revisaba `autorizados` al corregir/borrar una nota + `search_path` fijo en el trigger. Pegar en el SQL Editor de Supabase del podcast — no se pudo desde acá (CLI logueado con la cuenta de Inmovalue, no la del podcast).
+- [ ] SPF/DMARC vacíos en Hostinger (`dig TXT detrasdelcartel.com` / `dig TXT _dmarc.detrasdelcartel.com`, verificado 28-11). Sin registros, cualquiera puede mandar un mail falso como `@detrasdelcartel.com`. Agregar `v=spf1 -all` y `v=DMARC1; p=reject; sp=reject;` si el dominio no manda mail propio.
+- [ ] Anti-spam de `/api/consulta` sigue débil de fondo: `demora` y el honeypot `web` los manda el propio navegador, se saltean a mano (ej. `demora: 5000`). Lo que se arregló el 28-11 es solo que ahora cierra si Supabase no responde. Un arreglo de fondo pide Cloudflare Turnstile — necesita cuenta/clave nueva, no urgente con el tráfico de hoy.
 - [ ] Apagar "Allow new users to sign up" en Supabase, después del primer login de cada uno
 - [ ] Revisar los **Security Advisors** de Supabase

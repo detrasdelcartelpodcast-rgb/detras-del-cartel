@@ -243,6 +243,22 @@ profesional.
       quién la mandó (si no es anónima) y el link a `/consultas` al guardarse cada consulta.
       Falta confirmar si Daniel usa Telegram (si no, resolver su aviso aparte) y crear el bot con
       BotFather + el grupo.
+- [x] `anotar()` pasaba una consulta "nueva" a `en_curso` sin pasar por `cambiarSituacion()` (sin
+      exigir próximo paso) — corregido el 28-11 (tarde).
+- [x] `demasiadasEnElMinuto()` dejaba pasar si Supabase respondía error — ahora cierra. Corregido
+      el 28-11 (tarde).
+- [ ] 🔴 El anti-spam real (`demora`, honeypot `web`) sigue siendo fácil de saltear a mano porque
+      lo manda el propio navegador. Un arreglo de fondo pide Cloudflare Turnstile (cuenta/clave
+      nueva) — no es para hoy, no urgente con el tráfico actual. Detalle: `SEGURIDAD.md`.
+- [ ] `sql/06_cierre_seguridad_28_11.sql` preparado, sin aplicar: RLS de `consulta_notas` no
+      revisaba `autorizados` al corregir/borrar una nota (alguien revocado podría seguir editando
+      sus notas viejas) + `search_path` fijo en el trigger. Pegar en el SQL Editor de Supabase del
+      podcast (sin acceso desde esta Mac, cuenta separada de Inmovalue).
+- [ ] 🔴 `/privacidad` promete "dos cuentas personales, con verificación en dos pasos"; en la
+      práctica Vic y Daniel entran con la MISMA cuenta Gmail (`CUENTA_DEL_PODCAST`). Decisión de
+      Vic: ¿pasar a cuentas individuales en `autorizados`, o cambiar el texto? Detalle: `SEGURIDAD.md`.
+- [ ] Backups diarios (`_scripts/backup_cartel_supabase.py`) se guardan sin cifrar en iCloud y no
+      están declarados en `/privacidad`. Cifrar antes de subir y alinear el texto.
 
 
 ---

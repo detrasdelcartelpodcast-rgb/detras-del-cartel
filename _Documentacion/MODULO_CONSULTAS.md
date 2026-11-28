@@ -235,6 +235,14 @@ profesional.
       y dejar la de Vercel en Redirect URLs. **Si no se hace, el login rebota.**
 - [ ] Revisar los **Security Advisors** de Supabase cada tanto (panel → Advisors).
 - [ ] Confirmar con un abogado la inscripción de la base ante la AAIP.
+- [ ] **Aviso al llegar una consulta (28-11-2026, Vic: "dejalo dentro del plan", no urgente).** Hoy
+      NO hay ningún aviso: ni mail, ni Telegram, ni push. La única forma de enterarse es entrar a
+      `/consultas` a mirar. Lo que se definió con Vic: un bot de Telegram PROPIO del podcast
+      (separado del "Valu" del ecosistema Inmovalue, para no romper el aislamiento de cuentas),
+      con un grupo "Detrás del Cartel — Avisos" (Vic + Daniel) donde el servidor postea tema,
+      quién la mandó (si no es anónima) y el link a `/consultas` al guardarse cada consulta.
+      Falta confirmar si Daniel usa Telegram (si no, resolver su aviso aparte) y crear el bot con
+      BotFather + el grupo.
 
 
 ---

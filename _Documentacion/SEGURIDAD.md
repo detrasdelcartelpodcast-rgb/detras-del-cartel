@@ -141,7 +141,7 @@ mail, pasar las políticas a `auth.uid()` antes.**
 - [ ] `git ls-files` sin `.env`, claves ni datos personales
 - [x] ~~Next con vulnerabilidad conocida~~ — corregido el 28-11 (tarde): `next` 16.4.0 → 16.4.6, `eslint-config-next` (no usado) eliminado. Build + 33 tests + deploy verificados.
 - [x] **Política de privacidad** en la web (hecha el 27-09; mantenerla al día si se agrega analítica o newsletter)
-- [ ] 🔴 **`/privacidad` dice una cosa que no es cierta hoy:** promete "dos cuentas personales con verificación en dos pasos", pero Vic y Daniel entran con UNA cuenta Gmail compartida (`CUENTA_DEL_PODCAST` en `src/Consultas.jsx`). Decisión de Vic, no técnica: ¿pasar a cuentas individuales en `autorizados` (ya está la tabla, solo falta usarla) o reescribir el texto para que diga la verdad?
+- [x] ~~`/privacidad` prometía "dos cuentas personales con verificación en dos pasos"~~ — Vic decidió (28-11) dejar la cuenta compartida como está; texto corregido para que diga la verdad.
 - [ ] Backups diarios de `/consultas` (`_scripts/backup_cartel_supabase.py`) se guardan sin cifrar en iCloud y no están declarados en `/privacidad`. Cifrar antes de subir (`age` o `gpg`) y alinear el texto.
 - [x] ~~`sql/06_cierre_seguridad_28_11.sql`~~ — corrido por Vic en el SQL Editor de Supabase del podcast (28-11, tarde). RLS de `consulta_notas` ya revisa `autorizados`; `search_path` fijo en el trigger.
 - [x] ~~SPF/DMARC vacíos en Hostinger~~ — cargados por Vic (28-11, tarde), verificado con `dig`: `v=spf1 -all` y `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s;`. Ya propagó.

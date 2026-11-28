@@ -253,9 +253,8 @@ profesional.
 - [x] `sql/06_cierre_seguridad_28_11.sql` — Vic lo corrió en el SQL Editor de Supabase del
       podcast (28-11, tarde). RLS de `consulta_notas` ya revisa `autorizados` al corregir/borrar
       una nota, y `tocar_actualizado_en()` tiene `search_path` fijo.
-- [ ] 🔴 `/privacidad` promete "dos cuentas personales, con verificación en dos pasos"; en la
-      práctica Vic y Daniel entran con la MISMA cuenta Gmail (`CUENTA_DEL_PODCAST`). Decisión de
-      Vic: ¿pasar a cuentas individuales en `autorizados`, o cambiar el texto? Detalle: `SEGURIDAD.md`.
+- [x] `/privacidad` ya no promete "dos cuentas personales" — Vic decidió (28-11) dejar la cuenta
+      compartida y corregir el texto en vez de pasar a cuentas individuales.
 - [ ] Backups diarios (`_scripts/backup_cartel_supabase.py`) se guardan sin cifrar en iCloud y no
       están declarados en `/privacidad`. Cifrar antes de subir y alinear el texto.
 

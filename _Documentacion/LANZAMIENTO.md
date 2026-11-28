@@ -1,5 +1,16 @@
 # EL DÍA QUE SE LANZA — abrir el sitio a los buscadores
 
+> **✅ ABIERTO el 28-11-2026**, antes del primer episodio (decisión de Vic: los 3 primeros ya
+> están grabados y en edición, publicación en ~10 días; no tenía sentido seguir esperando con
+> un dominio nuevo sin acumular nada). El bloque "Muy pronto: el primer episodio" lo carga el
+> navegador por JS (`useEffect`, no SSR): la mayoría de los rastreadores de IA (GPTBot, ClaudeBot,
+> PerplexityBot) no ejecutan JS y nunca lo ven; solo el renderizado de Googlebot podía verlo, y de
+> forma transitoria. Verificado en vivo: sin `noindex` ni en el HTML ni en la cabecera, `robots.txt`
+> sin `Disallow: /`, **el buzón sigue cerrado** (las 4 capas, intactas). Commit `99f41bf`.
+>
+> **Pendiente de Vic (no es código):** alta en Google Search Console + pedir indexación ahora, y
+> volver a pedirla el día que salga el episodio 1 (fuerza un rastreo fresco con contenido real).
+
 > Escrito el 11-10-2026, relevado contra el código y verificado contra la web publicada.
 > **Hoy el sitio está CERRADO a Google a propósito.** Está en internet, funciona, se puede
 > compartir el enlace y entra cualquiera que lo tenga — pero no aparece en las búsquedas.

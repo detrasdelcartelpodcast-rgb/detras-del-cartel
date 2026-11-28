@@ -43,14 +43,14 @@ frenar el build hoy a la mañana) y se eliminó `eslint-config-next` (no se usab
 vulnerabilidad moderada (CPU en `postcss-selector-parser`, solo en build, no en runtime): no se
 tocó porque forzaría subir Tailwind de versión mayor, más riesgo que beneficio para hoy.
 
-**NO se tocó (necesita a Vic, ver abajo lo que hace falta):**
-- `sql/06_cierre_seguridad_28_11.sql`: **preparado, no aplicado.** Dos arreglos de verdad
-  confirmados en el SQL (no solo en el informe): la política de `consulta_notas` para
-  corregir/borrar notas no revisaba `autorizados` (alguien revocado podría seguir editando sus
-  notas viejas si conserva la sesión de Google), y el trigger `tocar_actualizado_en()` no tenía
-  `search_path` fijo (aviso del Security Linter). No se pudo aplicar desde acá: el `supabase` CLI
-  de esta Mac está logueado con la cuenta de Inmovalue, no con la del podcast (cuentas separadas
-  a propósito). Pegar el archivo entero en el SQL Editor de Supabase del podcast.
+**`sql/06_cierre_seguridad_28_11.sql` — Vic lo corrió a mano (28-11, tarde).** No se pudo aplicar
+desde acá (el `supabase` CLI de esta Mac está logueado con la cuenta de Inmovalue, no con la del
+podcast; cuentas separadas a propósito), así que Vic lo pegó él mismo en el SQL Editor. Corrige:
+la política de `consulta_notas` para corregir/borrar notas ya revisa `autorizados` (antes alguien
+revocado podía seguir editando sus notas viejas si conservaba la sesión de Google), y el trigger
+`tocar_actualizado_en()` ya tiene `search_path` fijo (aviso del Security Linter).
+
+**Sigue sin tocarse (necesita a Vic):**
 - SPF/DMARC en Hostinger: `dig TXT detrasdelcartel.com` y `dig TXT _dmarc.detrasdelcartel.com`
   siguen vacíos. Sin acceso al panel de DNS desde acá. Registros sugeridos abajo.
 - El anti-spam del formulario (`demora` y el honeypot `web` los manda el propio navegador, se

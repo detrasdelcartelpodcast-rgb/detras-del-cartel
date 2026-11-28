@@ -250,10 +250,9 @@ profesional.
 - [ ] 🔴 El anti-spam real (`demora`, honeypot `web`) sigue siendo fácil de saltear a mano porque
       lo manda el propio navegador. Un arreglo de fondo pide Cloudflare Turnstile (cuenta/clave
       nueva) — no es para hoy, no urgente con el tráfico actual. Detalle: `SEGURIDAD.md`.
-- [ ] `sql/06_cierre_seguridad_28_11.sql` preparado, sin aplicar: RLS de `consulta_notas` no
-      revisaba `autorizados` al corregir/borrar una nota (alguien revocado podría seguir editando
-      sus notas viejas) + `search_path` fijo en el trigger. Pegar en el SQL Editor de Supabase del
-      podcast (sin acceso desde esta Mac, cuenta separada de Inmovalue).
+- [x] `sql/06_cierre_seguridad_28_11.sql` — Vic lo corrió en el SQL Editor de Supabase del
+      podcast (28-11, tarde). RLS de `consulta_notas` ya revisa `autorizados` al corregir/borrar
+      una nota, y `tocar_actualizado_en()` tiene `search_path` fijo.
 - [ ] 🔴 `/privacidad` promete "dos cuentas personales, con verificación en dos pasos"; en la
       práctica Vic y Daniel entran con la MISMA cuenta Gmail (`CUENTA_DEL_PODCAST`). Decisión de
       Vic: ¿pasar a cuentas individuales en `autorizados`, o cambiar el texto? Detalle: `SEGURIDAD.md`.

@@ -18,6 +18,6 @@ const SITIO = 'https://detrasdelcartel.com'
 export default function sitemap() {
   return [
     { url: SITIO, lastModified: '2026-11-28', changeFrequency: 'weekly', priority: 1 },
-    { url: `${SITIO}/privacidad`, lastModified: '2026-09-27', changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${SITIO}/privacidad`, lastModified: '2026-11-28', changeFrequency: 'yearly', priority: 0.3 },
   ]
 }

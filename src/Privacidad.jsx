@@ -16,7 +16,7 @@ import { useTheme } from './theme';
    rastreadores; el único dato en el navegador es el modo día/noche.
 ========================================================================== */
 
-const ACTUALIZADA = '27 de septiembre de 2026';
+const ACTUALIZADA = '28 de noviembre de 2026';
 const MAIL = 'detrasdelcartelpodcast@gmail.com';
 
 function Seccion({ titulo, children }) {
@@ -120,8 +120,8 @@ export default function Privacidad() {
               Lo que sí usamos son dos proveedores para que la web funcione:{' '}
               <b className="text-fg">Vercel</b>, donde vive el sitio, y <b className="text-fg">Supabase</b>, donde se
               guardan las consultas. Los dos son servicios de infraestructura con servidores fuera de la Argentina,
-              y solo procesan los datos por cuenta nuestra. El acceso está restringido a nuestras dos cuentas
-              personales, con clave y verificación en dos pasos.
+              y solo procesan los datos por cuenta nuestra. El acceso está restringido a la cuenta de Google propia
+              de este proyecto, que usamos únicamente Daniel y yo para entrar a Vercel, a Supabase y al buzón.
             </p>
           </Seccion>
 

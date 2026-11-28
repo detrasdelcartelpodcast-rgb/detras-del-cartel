@@ -50,15 +50,10 @@ export const metadata = {
       'Lo que pasa detrás de una operación inmobiliaria en Buenos Aires: casos reales, precios y decisiones.',
   },
 
-  /* 🔴 Mientras el podcast no lance, el sitio entero está cerrado a los buscadores.
-     Todo lo de arriba YA ESTÁ LISTO y esperando detrás de esta línea: se escribió el
-     11-10-2026 a propósito, para que el día del lanzamiento haya que tocar una sola cosa.
-
-     AL LANZAR hay que borrar la línea de abajo, Y la cabecera `X-Robots-Tag` de la lista
-     COMUNES en next.config.mjs, Y el `Disallow: /` de public/robots.txt. Son tres, y hay
-     otras cuatro que NO se tocan nunca (las que mantienen el buzón fuera de Google).
-     La lista completa, con cómo verificarlo el mismo día: _Documentacion/LANZAMIENTO.md */
-  robots: { index: false, follow: false, nocache: true },
+  // 🔴 ABIERTO A LOS BUSCADORES desde el 28-11-2026 (Vic: los 3 primeros episodios ya están
+  // grabados, en edición, publicación en ~10 días). Las otras dos capas: next.config.mjs
+  // (X-Robots-Tag) y public/robots.txt. El buzón (/consultas) sigue cerrado aparte, con SUS
+  // CUATRO capas propias — esas no se tocaron. Detalle: _Documentacion/LANZAMIENTO.md.
 }
 
 export const viewport = { width: 'device-width', initialScale: 1 }

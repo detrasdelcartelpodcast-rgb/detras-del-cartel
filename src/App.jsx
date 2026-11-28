@@ -388,9 +388,11 @@ export default function DetrasDelCartelLanding() {
             />
 
             {sections.heroDetails && (
-            <p className="text-[11px] md:text-xs font-mono font-bold uppercase tracking-[0.22em] text-accent">
+            // 28-11-2026: era <p>. La página no tenía NINGÚN <h1> (0 en todo el documento):
+            // un buscador no tiene de dónde sacar el titular principal. Mismas clases, 0 cambio visual.
+            <h1 className="text-[11px] md:text-xs font-mono font-bold uppercase tracking-[0.22em] text-accent">
               {brand.slogan}
-            </p>
+            </h1>
             )}
 
             {sections.heroDetails && brand.intro && (

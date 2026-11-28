@@ -1,9 +1,6 @@
-# Hoy el sitio entero está cerrado a los buscadores (todavía no se lanzó).
-# La lista completa de qué tocar al lanzar: _Documentacion/LANZAMIENTO.md
+# Abierto desde el 28-11-2026. El buzón tiene consultas de personas y nunca se indexa (4 capas; ésta es una).
 User-agent: *
-Disallow: /
-
-# AL LANZAR: se borra el "Disallow: /" de arriba, pero ESTAS DOS LÍNEAS QUEDAN.
-# El buzón tiene consultas de personas y nunca se indexa.
 Disallow: /consultas
 Disallow: /api/
+
+Sitemap: https://detrasdelcartel.com/sitemap.xml

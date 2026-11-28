@@ -78,13 +78,15 @@ export default function proxy(request) {
        verdad, en vez del error se ve una queja de seguridad y el error real queda tapado:
        pasó el 11-10-2026 con un `faltaPaso is not defined`.
        En la web publicada NO va, y ahí es donde importa. */
+    // https://challenges.cloudflare.com: el widget de Turnstile (anti-spam del formulario,
+    // 28-11-2026). Necesita permiso para cargar SU script y para abrir SU iframe del desafío.
     EN_DESARROLLO
-      ? `script-src 'self' 'unsafe-eval' 'nonce-${nonce}'`
-      : `script-src 'self' 'nonce-${nonce}'`,
+      ? `script-src 'self' 'unsafe-eval' 'nonce-${nonce}' https://challenges.cloudflare.com`
+      : `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com`,
     `connect-src 'self' ${SUPABASE}`,
     EN_DESARROLLO
-      ? "frame-src 'self' https://www.youtube-nocookie.com"
-      : 'frame-src https://www.youtube-nocookie.com',
+      ? "frame-src 'self' https://www.youtube-nocookie.com https://challenges.cloudflare.com"
+      : 'frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com',
     "object-src 'none'",
     "base-uri 'self'",
     // El salto a Google del login del buzón sale por acá.

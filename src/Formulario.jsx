@@ -1,6 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Script from 'next/script';
 import { Send, Check, Loader2, ShieldCheck, ChevronDown } from 'lucide-react';
 import { PAISES, PAIS_POR_DEFECTO, armarTelefono, telefonoValido } from '../lib/telefono';
+
+/* 🔴 Cloudflare Turnstile (28-11-2026): el campo trampa (`web`) y el cronómetro (`demora`) de
+   más abajo los lee y los manda el propio navegador — cualquiera que abra las herramientas de
+   desarrollador los saltea a mano. Turnstile lo valida el SERVIDOR contra Cloudflare (ver
+   `lib/consultas.js`), así que no se puede falsificar desde acá. Es invisible para quien
+   escribe: no pide elegir semáforos ni tildar casillas.
+   La clave pública (Site Key) no es secreta — viaja al navegador a propósito, es lo normal en
+   este tipo de widgets. La Secreta vive solo en el servidor. */
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 /* ==========================================================================
    PROPONÉ UN TEMA — formulario que guarda en la base
@@ -114,6 +124,7 @@ export default function Formulario({ config }) {
           permiso_uso: datos.permiso_uso === 'on',
           web: datos.web, // trampa para robots: tiene que llegar vacío
           demora: Date.now() - abierto.current,
+          turnstileToken: datos['cf-turnstile-response'], // lo valida el servidor, no el navegador
         }),
       });
       const respuesta = await r.json();
@@ -300,6 +311,15 @@ export default function Formulario({ config }) {
       {/* Trampa para robots: invisible para las personas, no la completa nadie. */}
       <input type="text" name="web" tabIndex={-1} autoComplete="off" aria-hidden="true"
         className="absolute opacity-0 w-0 h-0 pointer-events-none" />
+
+      {/* Turnstile: no pide nada, se resuelve solo. El script, al cargar, busca este div por su
+          clase y le mete adentro un campo oculto `cf-turnstile-response` que `enviar()` ya lee. */}
+      {TURNSTILE_SITE_KEY && (
+        <>
+          <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" async defer />
+          <div className="cf-turnstile" data-sitekey={TURNSTILE_SITE_KEY} data-theme="auto" />
+        </>
+      )}
 
       {error && <p className="text-[12.5px] text-red-400 font-semibold">{error}</p>}
 

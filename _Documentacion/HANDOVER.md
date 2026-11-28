@@ -1,3 +1,41 @@
+## 🛡️ 28-11-2026 (noche) — CLOUDFLARE TURNSTILE: anti-spam de verdad en el formulario, ACTIVO
+
+Vic preguntó si valía la pena cerrar el único punto débil que quedó del lote de la tarde: el
+freno de avalancha y la trampa para robots del formulario (`demora`, honeypot `web`) los manda
+el propio navegador, así que cualquiera que abra las herramientas de desarrollador los saltea a
+mano con solo editar el JSON antes de mandarlo. Se decidió que sí, antes de que el episodio 1
+traiga tráfico real.
+
+**Hecho (commits `cc52c58`, `da3daab`, `58a7158`):**
+- `src/Formulario.jsx`: widget invisible de Turnstile (`next/script` + `<div class="cf-turnstile">`
+  con `data-sitekey`). La clave del sitio es pública a propósito, sale de
+  `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
+- `lib/consultas.js` → `esUnaPersona()`: valida el token contra Cloudflare del lado del
+  SERVIDOR con `TURNSTILE_SECRET_KEY` — no se puede falsificar desde el navegador, a diferencia
+  de `demora`/honeypot que quedan como señales extra, ya no como única defensa. Diseñado para
+  fallar ABIERTO si la clave secreta no está cargada en el entorno (no iba a romper el
+  formulario mientras se terminaba de configurar en Vercel).
+- `proxy.js`: CSP ampliado para permitir `challenges.cloudflare.com` (`script-src` y
+  `frame-src`), el dominio del widget.
+- Vic creó la cuenta de Cloudflare y el widget con el Gmail del podcast; cargó las dos claves en
+  Vercel (Settings → Environment Variables, la secreta como *Sensitive*).
+
+**🔴 Una trampa real, para la próxima vez:** el primer Redeploy después de cargar las variables
+NO las tomó — Vercel sirvió el build viejo sin Turnstile un buen rato a pesar de decir "Ready".
+Se confirmó instalando **Playwright headless (Python)** en esta Mac y probando contra
+`detrasdelcartel.com` en vivo: el widget no aparecía. Se descartó que fuera un bug de código
+compilando y sirviendo LOCAL con las mismas claves reales (`.env.local`) — ahí sí funcionaba
+perfecto. Conclusión: el problema estaba en el lado de Vercel, no en el código. Se forzó un
+commit vacío (`git commit --allow-empty`) para disparar un build realmente nuevo, y recién ahí
+Playwright confirmó el iframe real de `challenges.cloudflare.com` cargando con la Site Key
+correcta. **Moraleja:** si una variable de entorno nueva "no toma" después de guardarla y hacer
+Redeploy, no asumir que está mal cargada — puede ser el build cache de Vercel; forzar un commit
+vacío antes de sospechar de la clave.
+
+📌 Playwright (`pip`/`playwright install chromium`) quedó instalado en esta Mac — sirve para
+verificar cualquier cosa que dependa de JavaScript ejecutándose en el navegador (un `curl` no
+alcanza: no corre scripts), sin depender de que Vic mire la pantalla.
+
 ## 🔧 28-11-2026 (tarde) — LOTE DE ARREGLOS AUTÓNOMOS: bugs reales + SEO + seguridad de código
 
 Vic pidió un informe de auditoría externo (SEO/AEO/GEO + código + Supabase) y, tras verificar

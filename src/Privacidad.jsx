@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
+import { useTheme } from './theme';
 
 /* ==========================================================================
    /privacidad — QUÉ HACEMOS CON TUS DATOS
@@ -28,6 +29,7 @@ function Seccion({ titulo, children }) {
 }
 
 export default function Privacidad() {
+  const [theme, toggleTheme] = useTheme();
   useEffect(() => {
     document.title = 'Privacidad · Detrás del Cartel';
   }, []);
@@ -39,7 +41,7 @@ export default function Privacidad() {
           <a href="/" className="inline-flex items-center gap-2 text-[13px] text-muted hover:text-fg transition">
             <ArrowLeft size={15} /> Volver
           </a>
-          <ThemeToggle />
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
         </header>
 
         <div className="space-y-3">

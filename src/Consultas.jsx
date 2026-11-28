@@ -24,6 +24,7 @@ function redactarEnGmail(destino, asunto) {
   );
 }
 import ThemeToggle from './ThemeToggle';
+import { useTheme } from './theme';
 
 /* ==========================================================================
    /consultas — EL BUZÓN
@@ -81,6 +82,7 @@ const chip = (activo) =>
 const controlito = 'bg-input text-fg border border-line/10 rounded-lg px-2.5 py-1.5 text-xs';
 
 export default function Consultas() {
+  const [theme, toggleTheme] = useTheme();
   const [sesion, setSesion] = useState(undefined); // undefined = averiguando
   const [consultas, setConsultas] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -163,8 +165,11 @@ export default function Consultas() {
       .single();
     if (error) return setError('No se pudo anotar: ' + error.message);
     setNotas((n) => ({ ...n, [consultaId]: [...(n[consultaId] || []), data] }));
-    // Anotar algo significa que la consulta está en movimiento.
-    if (consultas.find((c) => c.id === consultaId)?.situacion === 'nueva') {
+    // Anotar algo significa que la consulta está en movimiento, PERO pasar a «en_curso»
+    // exige tener un próximo paso (ver cambiarSituacion). Si todavía no lo tiene, se deja
+    // en «nueva»: así no hay dos caminos para la misma regla (28-11-2026).
+    const actual = consultas.find((c) => c.id === consultaId);
+    if (actual?.situacion === 'nueva' && actual?.proximo_paso) {
       guardar(consultaId, { situacion: 'en_curso' });
     }
   }
@@ -203,8 +208,13 @@ export default function Consultas() {
     return t;
   }, [vivas]);
 
+  /* Argentina no tiene horario de verano: UTC-3 es fijo, así que restar 3 horas antes de
+     cortar la fecha da el día de Buenos Aires sin depender de en qué huso corra el servidor
+     o el navegador. Sin esto, desde las 21:00 ART el día ya cambió en UTC (28-11-2026). */
+  const diaArgentina = (fecha) => new Date(new Date(fecha).getTime() - 3 * 3600_000).toISOString().slice(0, 10);
+
   // "Vencida": me comprometí a hacer algo para una fecha que ya pasó y sigue abierta.
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = diaArgentina(new Date());
   const estaVencida = (c) => c.recordar_el && c.recordar_el <= hoy && c.situacion !== 'cerrada' && !c.borrada;
 
   const visibles = useMemo(() => {
@@ -219,7 +229,7 @@ export default function Consultas() {
          si uno pone «hasta el 11» espera que entren las del 11, no las anteriores a las 00:00
          del 11. Cada punta es opcional: se puede poner sólo «desde» o sólo «hasta». */
       if (periodo === 'rango') {
-        const dia = String(c.creado_en).slice(0, 10);
+        const dia = diaArgentina(c.creado_en);
         if (desdeF && dia < desdeF) return false;
         if (hastaF && dia > hastaF) return false;
       }
@@ -380,7 +390,7 @@ export default function Consultas() {
     };
 
     descargarExcel({
-      nombreArchivo: `consultas-detras-del-cartel-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      nombreArchivo: `consultas-detras-del-cartel-${diaArgentina(new Date())}.xlsx`,
       columnas: [...COLUMNAS.map(([, titulo, ancho]) => [titulo, ancho]), ...sueltos.map((k) => [k, 18])],
       // Van TODAS, incluidas las de la papelera: para eso está la columna que las distingue.
       filas: consultas.map((c) => [
@@ -488,7 +498,7 @@ export default function Consultas() {
             <button onClick={exportar} className="inline-flex items-center gap-1.5 bg-card2 border border-line/10 rounded-xl px-3.5 py-2 text-xs font-semibold hover:border-accent/40 transition">
               <Download size={14} /> Exportar a Excel
             </button>
-            <ThemeToggle />
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
           </div>
         </header>
 

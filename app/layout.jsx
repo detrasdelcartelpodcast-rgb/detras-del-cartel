@@ -60,7 +60,7 @@ export const viewport = { width: 'device-width', initialScale: 1 }
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es">
+    <html lang="es-AR">
       <body>
         {/* 🔴 Lo que le dice a Google y a las IA QUÉ es esto, en un formato que entienden sin
             tener que deducirlo del texto: que es un podcast, quiénes lo conducen, en qué idioma

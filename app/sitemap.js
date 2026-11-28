@@ -11,10 +11,13 @@
 
 const SITIO = 'https://detrasdelcartel.com'
 
+/* 🔴 Fecha REAL del último cambio de contenido, a mano (28-11-2026). `new Date()` en cada
+   pedido parecía más prolijo pero Google ignora una fecha que cambia en cada rastreo: no
+   sirve para decidir si vale la pena volver a mirar la página. Al cambiar algo visible de
+   una URL, se actualiza su fecha acá. */
 export default function sitemap() {
-  const ahora = new Date()
   return [
-    { url: SITIO, lastModified: ahora, changeFrequency: 'weekly', priority: 1 },
-    { url: `${SITIO}/privacidad`, lastModified: ahora, changeFrequency: 'yearly', priority: 0.3 },
+    { url: SITIO, lastModified: '2026-11-28', changeFrequency: 'weekly', priority: 1 },
+    { url: `${SITIO}/privacidad`, lastModified: '2026-09-27', changeFrequency: 'yearly', priority: 0.3 },
   ]
 }

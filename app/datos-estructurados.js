@@ -75,12 +75,21 @@ export const datosEstructurados = {
       knowsAbout: ['Valuación de propiedades', 'Mercado inmobiliario', 'Finanzas'],
     },
     {
+      // Schema.org exige que WebSite.publisher sea una Organization o una Person, nunca un
+      // PodcastSeries (28-11-2026, ver informe de auditoría). Antes apuntaba a `#podcast`.
+      '@type': 'Organization',
+      '@id': `${SITIO}/#organizacion`,
+      name: 'Detrás del Cartel',
+      url: SITIO,
+      logo: `${SITIO}/opengraph-image.png`,
+    },
+    {
       '@type': 'WebSite',
       '@id': `${SITIO}/#sitio`,
       url: SITIO,
       name: 'Detrás del Cartel',
       inLanguage: 'es-AR',
-      publisher: { '@id': `${SITIO}/#podcast` },
+      publisher: { '@id': `${SITIO}/#organizacion` },
     },
   ],
 }

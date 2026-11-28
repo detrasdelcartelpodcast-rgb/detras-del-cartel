@@ -78,7 +78,10 @@ export const siteConfig = {
       id: "spotify",
       name: "Spotify",
       badge: "ESCUCHALO",
-      url: "https://open.spotify.com/show/1ksoLOg5L9V1VlKSNnZz2b", // pegado 21-09 antes de publicar el 1.er episodio: da "no encontrado" hasta que el programa sea público. Verificar al publicar (Compartir → Copiar enlace).
+      // 28-11-2026: volvió a "PRÓXIMAMENTE" (igual que Apple Podcasts) — se verificó en vivo
+      // que el enlace pegado el 21-09 da 404 todavía. Pegar el real (Compartir → Copiar
+      // enlace) el día que el programa sea público en Spotify.
+      url: "",
     },
     {
       id: "youtube",

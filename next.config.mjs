@@ -64,6 +64,7 @@ const SUPABASE_PARA_EL_NAVEGADOR = {
 export default {
   env: SUPABASE_PARA_EL_NAVEGADOR,
   generateBuildId: huellaDeEstaVersion,
+  poweredByHeader: false, // no anunciar en la cabecera HTTP qué framework corre atrás (28-11-2026).
 
   /* El botón de publicar compila para comprobar que no se rompió nada, y eso no puede pisar
      la carpeta que está usando el servidor de desarrollo mientras Vic lo mira en el navegador.

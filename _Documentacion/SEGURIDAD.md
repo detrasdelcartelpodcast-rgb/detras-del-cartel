@@ -1,6 +1,6 @@
 # SEGURIDAD — Detrás del Cartel
 
-> Actualizado **2026-09-27** (módulo de consultas: ver `MODULO_CONSULTAS.md` para el detalle de ese módulo). Antes: 21-09. Marco: reglas de seguridad de Vic (globales) + protocolo `AppEcosystem/protocol/04_SECURITY_RULES.md`. Auditado desde el CÓDIGO, no desde documentación.
+> Actualizado **2026-11-28** (se abrió el sitio a los buscadores; ver abajo). Antes: 27-09 (módulo de consultas, ver `MODULO_CONSULTAS.md`) · 21-09. Marco: reglas de seguridad de Vic (globales) + protocolo `AppEcosystem/protocol/04_SECURITY_RULES.md`. Auditado desde el CÓDIGO, no desde documentación.
 
 ## Reglas que aplican igual que en el ecosistema
 1. Directorio prohibido de iCloud: nunca se accede.
@@ -36,7 +36,7 @@ camino formulario → base → buzón, y los Security Advisors de Supabase entra
 | Claves de Supabase | ✅ La `secret` solo en el servidor (verificado: no aparece en `dist/` ni en el historial de git). La `publishable` viaja al navegador a propósito y no sirve sin sesión autorizada (probado: devuelve vacío) |
 | Acceso al buzón `/consultas` | ✅ Login de Google + lista de autorizados en la base. **Probado con otra cuenta: ve 0 consultas, 0 anotaciones, 0 autorizados**, y no puede agregarse a la lista ni modificar nada |
 | `npm audit` | ✅ 0 en producción · 🟡 2 en desarrollo (esbuild/vite; solo servidor local; fix = subir Vite, cambio mayor) |
-| `noindex` | ✅ 3 capas (meta, `robots.txt`, header). **Quitar solo al lanzar** |
+| `noindex` | ✅ **Abierto desde el 28-11-2026** (las 3 capas de la portada; el buzón `/consultas` y `/api/` siguen con sus 4 capas propias, sin tocar). Detalle y por qué antes del primer episodio: `LANZAMIENTO.md` |
 | Contenido de desarrollo fuera de producción | ✅ Barra de dispositivos, `?demo=1`, `logos-preview.html`, logos/banners/portadas sin uso: no llegan al build |
 
 ## Aislamiento respecto del ecosistema (decisión Vic, 2026-09-18)
@@ -133,11 +133,13 @@ mail, pasar las políticas a `auth.uid()` antes.**
 
 ## Antes de lanzar en serio (checklist)
 - [ ] Confirmar restricción de la clave y 2FA de Vercel
-- [ ] Quitar `noindex` (3 capas) y hacer pública la cuenta de Instagram. **`/privacidad` debe quedar indexable; `/consultas` NO.**
+- [x] ~~Quitar `noindex`~~ — hecho el 28-11-2026, ANTES del primer episodio (decisión de Vic: 3 episodios ya grabados, publicación en ~10 días; detalle en `LANZAMIENTO.md`). `/privacidad` indexable; `/consultas` sigue sin indexar (verificado en vivo).
+- [ ] Hacer pública la cuenta de Instagram (recién al lanzar de verdad, con contenido)
 - [ ] Repetir `/security-review` con el contenido final
-- [ ] Conectar el dominio (DNS) y revisar que HTTPS/HSTS funcionen en `detrasdelcartel.com`
+- [ ] Conectar el dominio (DNS) y revisar que HTTPS/HSTS funcionen en `detrasdelcartel.com` — el dominio YA responde hoy; falta revisar si quedó pendiente algo de DNS
 - [ ] Revisar promesas públicas (frecuencia de episodios)
 - [ ] `git ls-files` sin `.env`, claves ni datos personales
+- [ ] 🟡 Al compilar (28-11), Next avisó una vulnerabilidad de seguridad conocida en la versión instalada (16.4.0). No se actualizó esta sesión para no mezclarlo con el cambio de SEO; evaluar `next upgrade --agent=security` en un worktree aparte.
 - [x] **Política de privacidad** en la web (hecha el 27-09; mantenerla al día si se agrega analítica o newsletter)
 - [ ] Apagar "Allow new users to sign up" en Supabase, después del primer login de cada uno
 - [ ] Revisar los **Security Advisors** de Supabase

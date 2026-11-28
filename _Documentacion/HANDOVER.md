@@ -1,3 +1,50 @@
+## 🚀 28-11-2026 — SE ABRIÓ EL SITIO A LOS BUSCADORES, antes del primer episodio
+
+Vic: los 3 primeros episodios ya están grabados y en edición, publicación en ~10 días; no tenía
+sentido seguir con el dominio cerrado sin acumular nada. Se adelantó el paso 0 de `LANZAMIENTO.md`
+(que decía esperar al día del lanzamiento) con este argumento: el bloque "Muy pronto: el primer
+episodio" lo carga el navegador por `useEffect` (cliente), no viene en el HTML servido — los
+rastreadores de IA que no ejecutan JS (GPTBot, ClaudeBot, PerplexityBot) nunca lo ven; solo
+Googlebot podía verlo al renderizar, y de forma transitoria.
+
+**Hecho (commits `99f41bf`, `49371bf`, `5df2533`), verificado en vivo:**
+- Las 3 capas de `noindex` de la portada: fuera (`app/layout.jsx`, `next.config.mjs`, `public/robots.txt`).
+- **El buzón (`/consultas`) y `/api/` siguen cerrados, con sus 4 capas propias intactas** — no se tocaron.
+- Se encontró y corrigió un hueco real del SEO del 11-10: **la página no tenía ningún `<h1>` en
+  todo el documento.** Se cambió el `<p>` del slogan del hero a `<h1>`, mismas clases, 0 cambio visual.
+- `google-site-verification` de Search Console: en vez de pedirle a Vic que descargue y suba el
+  archivo de Google, se armó acá (el contenido de esos archivos es siempre
+  `google-site-verification: <nombre-del-archivo>`, documentado por Google) y se publicó directo
+  en `public/`. Propiedad `detrasdelcartel.com` verificada; indexación solicitada por Vic desde
+  "Inspección de URLs" el mismo día. Google ya tenía la URL indexada de antes —bloqueada por el
+  `robots.txt` viejo, sin poder leer el contenido—: con el sitio abierto y la indexación pedida,
+  va a reemplazar esa entrada vacía por el contenido real.
+- `/security-review` sin hallazgos (diff de solo metadatos de indexación, sin lógica).
+- 🟡 Al compilar, Next avisó una vulnerabilidad de seguridad conocida en la versión instalada
+  (16.4.0). No se tocó para no mezclarlo con este cambio: pendiente aparte.
+- **Pendiente nuevo, anotado por Vic como "dentro del plan" (no urgente):** hoy nadie se entera
+  cuando llega una consulta del formulario — no hay mail, Telegram ni push, solo entrar a
+  `/consultas` a mirar. Se definió el cómo (no se construyó): bot de Telegram PROPIO del podcast
+  (separado del "Valu" del ecosistema, para no romper el aislamiento de cuentas), grupo
+  "Detrás del Cartel — Avisos" con Vic + Daniel. Falta confirmar si Daniel usa Telegram. Detalle:
+  `MODULO_CONSULTAS.md` → Pendientes.
+
+Detalle completo de la decisión de abrir antes del lanzamiento: `LANZAMIENTO.md` (tiene su propio
+aviso arriba). Detalle de seguridad actualizado: `SEGURIDAD.md`.
+
+## 🗄️ 20-10-2026 — SUPABASE: DESDE EL 30-OCT, UNA TABLA NUEVA NACE SIN ACCESO HASTA QUE SE LE DA `GRANT`
+
+Aviso oficial de Supabase (mail del 20-oct). Por seguridad: pasa de «abierto salvo que lo cierres» a «cerrado salvo que lo abras», para que una tabla con datos no quede expuesta por descuido.
+
+- **No afecta:** las tablas que ya existen conservan sus permisos y siguen accesibles por la Data API.
+- **Afecta desde el 30-oct (proyectos existentes):** (1) toda tabla NUEVA en `public`; sin `GRANT`, supabase-js / PostgREST / GraphQL devuelven `permission denied` (42501) con la sentencia a correr, **también para `service_role`** (`createAdminClient`); (2) todo esquema recreado desde migraciones (`supabase db reset`, branch de preview, proyecto nuevo o restore por migraciones). Un restore por dump de PostgreSQL conserva los permisos.
+- **Regla:** el `GRANT` va en la MISMA migración que crea la tabla. `service_role` siempre; `authenticated` solo si la app usa login con ese rol; `anon` SOLO si la tabla debe ser pública (ej. datos del Pulso que lee la web). **Tablas con datos de clientes (`contactos`, `actividades`, `com_*`): solo `service_role`.** RLS sigue aplicando aparte, pero no es el único candado.
+- **Pendiente (no urgente, no aplicado):** relevar qué migraciones crean tablas sin `GRANT` para saber qué se rompería en un reset. Hecho en el relevamiento del 20-oct: ver línea «Esta app» abajo.
+- Fuente de verdad del ecosistema: `AppEcosystem/protocol/17_BASE_COMPARTIDA.md` (sección «Grants desde el 30-oct-2026»).
+- **Esta app:** usa un proyecto Supabase PROPIO (`wdvvsrikmyorfiimqrkk`), distinto del de Inmovalue. La regla del 30-oct aplica igual a ese proyecto: cualquier tabla nueva (p. ej. de episodios) necesita su `GRANT`. Sin migraciones en el repo: se crean a mano, no olvidar el `GRANT`.
+
+---
+
 ## 🔧 11-10-2026 (tarde) — LOS 6 MAJORES QUE FALTABAN DEL ECOSISTEMA
 
 Se cerró la actualización de versiones: `typescript`, `eslint`, `better-sqlite3`,

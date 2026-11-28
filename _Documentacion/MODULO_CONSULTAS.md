@@ -247,9 +247,8 @@ profesional.
       exigir próximo paso) — corregido el 28-11 (tarde).
 - [x] `demasiadasEnElMinuto()` dejaba pasar si Supabase respondía error — ahora cierra. Corregido
       el 28-11 (tarde).
-- [x] Anti-spam de verdad: Cloudflare Turnstile (28-11, tarde). `demora`/honeypot quedan como
-      señales extra. Falta cargar las 2 claves en Vercel (Vic) — sin ellas, no bloquea nada
-      todavía. Detalle: `SEGURIDAD.md`.
+- [x] Anti-spam de verdad: Cloudflare Turnstile, ACTIVO en producción (28-11, tarde).
+      `demora`/honeypot quedan como señales extra. Detalle: `SEGURIDAD.md`.
 - [x] `sql/06_cierre_seguridad_28_11.sql` — Vic lo corrió en el SQL Editor de Supabase del
       podcast (28-11, tarde). RLS de `consulta_notas` ya revisa `autorizados` al corregir/borrar
       una nota, y `tocar_actualizado_en()` tiene `search_path` fijo.

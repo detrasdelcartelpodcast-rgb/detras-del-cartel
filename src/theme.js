@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
 
-// Modo día / noche. Arranca según el modo del dispositivo del visitante y recuerda
-// su elección si la cambia con el botón. Sin scripts inline (compatible con la CSP).
-const KEY = 'dc-theme';
+// Modo día / noche. Arranca SIEMPRE en noche (el de la marca) y recuerda la elección del
+// visitante si la cambia con el botón. Sin scripts inline (compatible con la CSP).
+/* El nombre cambió a '-2' el 2-12-2026 a propósito: al pasar el modo noche a ser el
+   predeterminado, había que descartar las elecciones guardadas de antes. Quien tuviera
+   'claro' recordado (por haber probado el botón) seguía viendo la web clara y parecía
+   que el cambio no funcionaba. Con el nombre nuevo, todos arrancan en negro una vez y
+   el que toque el botón vuelve a quedar con su elección. */
+const KEY = 'dc-theme-2';
 
 function guardado() {
   try {
@@ -14,9 +19,13 @@ function guardado() {
 }
 
 function inicial() {
-  const g = guardado();
-  if (g) return g;
-  return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  /* 🔴 SIEMPRE arranca en modo noche, en celular y en computadora, SIN mirar el modo del
+     dispositivo (Vic, 2-12-2026). Antes se respetaba `prefers-color-scheme`, así que a quien
+     tuviera el teléfono en modo claro la web se le abría clara: el negro es el modo de la
+     marca y tiene que ser lo primero que se ve.
+     Lo único que lo cambia es que el visitante toque el botón de día/noche: esa elección sí
+     se recuerda y manda por encima de esto. */
+  return guardado() ?? 'dark';
 }
 
 export function useTheme() {

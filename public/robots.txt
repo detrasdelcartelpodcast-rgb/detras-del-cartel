@@ -1,5 +1,41 @@
-# Abierto desde el 28-11-2026. El buzón tiene consultas de personas y nunca se indexa (4 capas; ésta es una).
+# El sitio público está abierto a los buscadores desde el 28-11-2026.
+#
+# 🔴 EL BUZÓN (/consultas) NO SE INDEXA NUNCA. Tiene consultas de personas.
+# Cómo se consigue, que es menos obvio de lo que parece:
+#
+#  · A los BUSCADORES (Google, Bing) se los DEJA ENTRAR a propósito. Suena al revés,
+#    pero es la única forma: el "noindex" viaja en la página, así que si acá les
+#    prohibimos leerla, nunca lo ven y pueden listar la dirección igual —vacía, sin
+#    contenido— si alguien la enlaza. Pasó con la portada: Google la indexó estando
+#    bloqueada y el aviso "Se ha indexado aunque un archivo robots.txt la tenía
+#    bloqueada" quedó en Search Console hasta el 2-12-2026. Dejándolos entrar, leen
+#    el noindex de la cabecera y de la página, y la excluyen en firme.
+#    Lo que ven al entrar es solo el botón "Entrar con Google": sin sesión autorizada
+#    la base no les entrega ninguna fila.
+#
+#  · A los rastreadores de INTELIGENCIA ARTIFICIAL se los bloquea acá por nombre,
+#    porque a ellos el "noindex" no los obliga: lo único que respetan es este archivo.
+#    Al sitio público SÍ se los deja entrar (que citen el podcast nos sirve).
+
 User-agent: *
+Disallow: /api/
+# /consultas NO va acá a propósito: ver la explicación de arriba.
+
+# ── Rastreadores de inteligencia artificial: fuera del buzón ──────────────────
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-Web
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bytespider
+User-agent: CCBot
+User-agent: Amazonbot
+User-agent: meta-externalagent
 Disallow: /consultas
 Disallow: /api/
 

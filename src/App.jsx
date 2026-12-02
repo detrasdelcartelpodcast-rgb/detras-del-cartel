@@ -77,6 +77,7 @@ export const siteConfig = {
     {
       id: "spotify",
       name: "Spotify",
+      tipo: "escuchar",
       badge: "ESCUCHALO",
       // 28-11-2026: volvió a "PRÓXIMAMENTE" (igual que Apple Podcasts) — se verificó en vivo
       // que el enlace pegado el 21-09 da 404 todavía. Pegar el real (Compartir → Copiar
@@ -86,20 +87,32 @@ export const siteConfig = {
     {
       id: "youtube",
       name: "YouTube",
+      tipo: "escuchar",
       badge: "MIRÁ LOS EPISODIOS",
       url: "https://www.youtube.com/@detrasdelcartelpodcast",
     },
     {
       id: "apple",
       name: "Apple Podcasts",
+      tipo: "escuchar",
       badge: "ESCUCHALO",
       url: "", // pegar acá el enlace del podcast en Apple Podcasts cuando exista
     },
     {
       id: "instagram",
       name: "Instagram",
+      tipo: "seguir",
       badge: "SEGUINOS",
       url: "https://www.instagram.com/detrasdelcartelpodcast/",
+    },
+    {
+      id: "tiktok",
+      name: "TikTok",
+      tipo: "seguir",
+      badge: "SEGUINOS",
+      // Confirmada por Vic el 2-12-2026. Sin el `?lang=es` del final: TikTok detecta el
+      // idioma solo y ese parámetro solo ensucia la dirección.
+      url: "https://www.tiktok.com/@detrasdelcartelpodcast",
     }
   ],
 
@@ -215,6 +228,19 @@ export const siteConfig = {
 ========================================================================== */
 
 // 1. Instagram Oficial Original: Gradiente multicolor exacto + Cámara blanca
+// 5. TikTok: placa negra con el logo en sus dos colores de marca (cian y rosa).
+function TikTokIcon({ className = "w-9 h-9" }) {
+  return (
+    <div className={`${className} rounded-xl bg-black flex items-center justify-center p-1.5 shadow-md shrink-0 border border-white/20`}>
+      <svg className="w-full h-full" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#25F4EE" d="M8.5 9.4v2.2a3.6 3.6 0 1 0 2.7 3.5V2h2.1c.1.9.4 1.7.9 2.4V15a5.7 5.7 0 1 1-5.7-5.7c.1 0 .2 0 .3.1z" />
+        <path fill="#FE2C55" d="M16.3 6.1c.9.6 2 1 3.2 1v2.2a7.6 7.6 0 0 1-4.1-1.3v6.9a5.7 5.7 0 0 1-9.2 4.5 5.7 5.7 0 0 0 8.1-5.2V5.3h2c.1.3.1.6.2.8z" />
+        <path fill="#fff" d="M19.5 7.1v2.2a7.6 7.6 0 0 1-4.1-1.3v6.9a5.7 5.7 0 1 1-5.7-5.7v2.4a3.3 3.3 0 1 0 2.3 3.1V2h2.3c.2 1.9 1.6 3.4 3.5 3.7v1.4h1.7z" opacity="0" />
+      </svg>
+    </div>
+  );
+}
+
 function InstagramIcon({ className = "w-9 h-9" }) {
   return (
     <div className={`${className} rounded-xl bg-gradient-to-tr from-[#FFDC80] via-[#FD1D1D] to-[#833AB4] text-white flex items-center justify-center p-1.5 shadow-md shrink-0 border border-white/20`}>
@@ -304,6 +330,11 @@ function LogoEspacioNegativoVectorial() {
 ========================================================================== */
 export default function DetrasDelCartelLanding() {
   const { sitio, sections, brand, channels, myth, hosts, hostsTogether, consultation, contact } = siteConfig;
+
+  // Para el pie: dónde se escucha y dónde se sigue, cada uno por su lado y solo los que
+  // ya tienen enlace (Spotify y Apple están vacíos hasta que el programa sea público).
+  const escuchar = channels.filter((c) => c.tipo === 'escuchar');
+  const seguir = channels.filter((c) => c.tipo === 'seguir' && c.url);
 
   // Sitio publicado = solo logo + barra "en construcción" (si sitio.publicarCompleto es false).
   // En localhost se ve el prototipo completo; ?produccion=1 muestra la vista en construcción.
@@ -412,52 +443,65 @@ export default function DetrasDelCartelLanding() {
           </section>
         )}
 
-        {/* ─── 3. CANALES & FEEDS (LOGOS OFICIALES ORIGINALES) ─── */}
-        {sections.channels && (
-          <section id="canales" className="space-y-3.5">
-            <div className="flex items-center justify-between px-1">
-              <div className="flex items-center space-x-2 text-accent">
-                <Radio className="w-4 h-4" />
-                <h2 className="text-xs md:text-sm font-mono uppercase tracking-widest text-soft font-bold">
-                  ESCUCHANOS EN
-                </h2>
-              </div>
-            </div>
-            
-            {/* Grilla: 2 columnas en mobile, 4 columnas en desktop */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {channels.map((ch) => {
-                const activo = Boolean(ch.url);
-                const Tag = activo ? 'a' : 'div';
-                const linkProps = activo ? { href: ch.url, target: '_blank', rel: 'noopener noreferrer' } : { 'aria-disabled': true };
-                return (
-                <Tag
-                  key={ch.id}
-                  {...linkProps}
-                  className={`p-3.5 rounded-2xl bg-card border border-line/5 flex items-center space-x-3 transition group shadow-md ${activo ? 'hover:border-amber-500/40' : 'opacity-60 cursor-default'}`}
-                >
-                  {ch.id === "spotify" && <SpotifyIcon />}
-                  {ch.id === "youtube" && <YouTubeIcon />}
-                  {ch.id === "apple" && <ApplePodcastsIcon />}
-                  {ch.id === "instagram" && <InstagramIcon />}
-                  <div>
-                    <span className="text-[8px] md:text-[9px] font-mono block tracking-wider uppercase text-muted font-bold">
-                      {activo ? ch.badge : "PRÓXIMAMENTE"}
-                    </span>
-                    <span className={`text-xs md:text-sm font-bold text-fg transition ${activo ? 'group-hover:text-accent' : ''}`}>
-                      {ch.name}
-                    </span>
-                  </div>
-                </Tag>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* ─── 4. ÚLTIMO EPISODIO (automático desde YouTube) ─── */}
+        {/* ─── 3. ÚLTIMO EPISODIO (automático desde YouTube) ─── */}
         {sections.featuredPlayer && (
           <UltimoEpisodio estado={estado} episodios={episodios} activo={activo} canalUrl={canalYoutube} />
+        )}
+
+        {/* ─── 4. DÓNDE ESCUCHARNOS Y DÓNDE SEGUIRNOS ───
+            Dos bloques separados a propósito (Vic, 2-12-2026): antes era uno solo titulado
+            "ESCUCHANOS EN" con Instagram adentro, donde no se escucha nada. Además, con cinco
+            tarjetas en cuatro columnas la última quedaba huérfana en una segunda fila.
+            Ahora: 3 tarjetas de escucha + 2 de redes, y lo primero que se ve es dónde oírlo. */}
+        {sections.channels && (
+          <section id="canales" className="space-y-6">
+            {[
+              { titulo: 'ESCUCHANOS EN', lista: escuchar, Icono: Radio },
+              { titulo: 'SEGUINOS EN', lista: seguir, Icono: Users },
+            ].map(({ titulo, lista, Icono }) =>
+              lista.length === 0 ? null : (
+                <div key={titulo} className="space-y-3.5">
+                  <div className="flex items-center space-x-2 text-accent px-1">
+                    <Icono className="w-4 h-4" />
+                    <h2 className="text-xs md:text-sm font-mono uppercase tracking-widest text-soft font-bold">
+                      {titulo}
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 md:gap-3 items-stretch">
+                    {lista.map((ch) => {
+                      const activo = Boolean(ch.url);
+                      const Tag = activo ? 'a' : 'div';
+                      const linkProps = activo
+                        ? { href: ch.url, target: '_blank', rel: 'noopener noreferrer' }
+                        : { 'aria-disabled': true };
+                      return (
+                        <Tag
+                          key={ch.id}
+                          {...linkProps}
+                          className={`h-full p-2.5 md:p-3.5 rounded-2xl bg-card border border-line/5 shadow-md transition group flex flex-col items-center text-center gap-1.5 md:flex-row md:items-center md:text-left md:gap-0 md:space-x-3 ${activo ? 'hover:border-amber-500/40' : 'opacity-60 cursor-default'}`}
+                        >
+                          {ch.id === "tiktok" && <TikTokIcon />}
+                          {ch.id === "spotify" && <SpotifyIcon />}
+                          {ch.id === "youtube" && <YouTubeIcon />}
+                          {ch.id === "apple" && <ApplePodcastsIcon />}
+                          {ch.id === "instagram" && <InstagramIcon />}
+                          <div className="min-w-0">
+                            <span className="text-[7.5px] md:text-[9px] font-mono block tracking-wider uppercase text-muted font-bold leading-tight">
+                              {activo ? ch.badge : "PRÓXIMAMENTE"}
+                            </span>
+                            <span className={`text-[11px] md:text-sm font-bold text-fg transition leading-tight block ${activo ? 'group-hover:text-accent' : ''}`}>
+                              {ch.name}
+                            </span>
+                          </div>
+                        </Tag>
+                      );
+                    })}
+                  </div>
+                </div>
+              )
+            )}
+          </section>
         )}
 
         {/* ─── 5. MITO PATRIMONIAL AUDITADO ─── */}
@@ -597,15 +641,50 @@ export default function DetrasDelCartelLanding() {
                   </div>
                 </div>
               </div>
+              {/* Dos grupos distintos a propósito: en Instagram y TikTok no se escucha nada,
+                  así que no pueden ir bajo "Escuchanos" (Vic, 2-12-2026). */}
               <div className="flex flex-col sm:flex-row gap-6 sm:gap-10 text-xs font-mono">
-                <div>
-                  <span className="text-fg font-bold block mb-2">ESCUCHANOS</span>
-                  {channels.filter((c) => c.url).map((c) => (
-                    <p key={c.id}>
-                      <a href={c.url} target="_blank" rel="noopener noreferrer" className="hover:text-accent transition">{c.name}</a>
-                    </p>
-                  ))}
-                </div>
+                {/* Solo los que ya tienen enlace: un nombre suelto que no lleva a ningún lado
+                    frustra. Spotify y Apple aparecen solos cuando se pegue el suyo. */}
+                {/* Las dos columnas van con LOGOS (Vic, 2-12-2026): se reconocen de un vistazo,
+                    sin leer. Solo aparecen los que ya tienen enlace — Spotify y Apple Podcasts
+                    se suman solos el día que el programa sea público y se pegue el suyo. */}
+                {[
+                  { titulo: 'ESCUCHANOS', lista: escuchar },
+                  { titulo: 'SEGUINOS', lista: seguir },
+                ].map(({ titulo, lista }) =>
+                  lista.length === 0 ? null : (
+                    <div key={titulo}>
+                      <span className="text-fg font-bold block mb-2">{titulo}</span>
+                      <div className="flex items-center gap-2.5">
+                        {lista.map((c) => {
+                          /* Los cuatro logos se ven siempre (Vic, 2-12-2026). Los que todavía
+                             no tienen enlace —Spotify y Apple, hasta que el programa sea
+                             público— van EN COLOR igual que las tarjetas de arriba, solo un
+                             poco más tenues y sin clic: se entiende que vienen y nadie toca
+                             en falso. Nada de gris. */
+                          const activo = Boolean(c.url);
+                          const Marca = activo ? 'a' : 'span';
+                          const props = activo
+                            ? { href: c.url, target: '_blank', rel: 'noopener noreferrer', title: c.name, 'aria-label': c.name }
+                            : { title: `${c.name} — próximamente`, 'aria-label': `${c.name}, próximamente`, 'aria-disabled': true };
+                          return (
+                            <Marca key={c.id} {...props}
+                              className={activo
+                                ? 'transition hover:scale-110 active:scale-95'
+                                : 'opacity-60 cursor-default'}>
+                              {c.id === 'spotify' && <SpotifyIcon className="w-8 h-8" />}
+                              {c.id === 'youtube' && <YouTubeIcon className="w-8 h-8" />}
+                              {c.id === 'apple' && <ApplePodcastsIcon className="w-8 h-8" />}
+                              {c.id === 'instagram' && <InstagramIcon className="w-8 h-8" />}
+                              {c.id === 'tiktok' && <TikTokIcon className="w-8 h-8" />}
+                            </Marca>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )
+                )}
                 <div>
                   <span className="text-fg font-bold block mb-2">CONTACTO</span>
                   <p className="whitespace-nowrap">

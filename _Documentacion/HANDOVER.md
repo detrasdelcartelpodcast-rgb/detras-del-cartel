@@ -346,7 +346,7 @@ Dos cosas más, chicas:
 
 # HANDOVER — Detrás del Cartel
 
-> Última actualización: **2026-09-27 (noche)**. Se sumó el **módulo de consultas** (formulario que guarda en base + buzón privado `/consultas`): ver `MODULO_CONSULTAS.md`. Frecuencia: cerrado sin acción (pendiente 2). La bitácora anterior está en el historial de git.
+> Última actualización: **2026-12-02**. Indexación (Search Console, sitemap, robots) y ajustes de la landing: ver más abajo. Antes, 27-09: Se sumó el **módulo de consultas** (formulario que guarda en base + buzón privado `/consultas`): ver `MODULO_CONSULTAS.md`. Frecuencia: cerrado sin acción (pendiente 2). La bitácora anterior está en el historial de git.
 > App **INDEPENDIENTE** del ecosistema Inmovalue: no comparte repo, base, cuentas ni credenciales. Solo cumple las mismas reglas de seguridad.
 > Documentos hermanos: `MODULO_CONSULTAS.md` (formulario + buzón + su seguridad) · `PLATAFORMAS.md` (cada cuenta, IDs y trampas) · `ARQUITECTURA_APP.md` · `SEGURIDAD.md` · `RUNBOOK.md` (operación y día de lanzamiento) · `../src/assets/logos/LEEME.md` (inventario de logos).
 
@@ -381,6 +381,53 @@ con la cuenta del proyecto y una cuenta ajena ve "esta cuenta no tiene acceso". 
 (se borraron las consultas de prueba), registros nuevos apagados en Supabase y política de
 privacidad en `/privacidad`. **Los dos entran con la MISMA cuenta** (la del proyecto): no se
 suma a Daniel aparte, con el costo de que la bitácora no distingue quién anotó qué.
+
+### 🔎 Indexación y landing (2-12-2026) — publicado y verificado
+**Search Console** (propiedad `https://detrasdelcartel.com/`, verificada por archivo en
+`public/`, cuenta del podcast):
+- La portada figuraba como **"Se ha indexado aunque un archivo robots.txt la tenía bloqueada"**:
+  Google la metió en el índice el 26-11 **sin poder leerla**, con último rastreo del 11-10 —
+  anterior a la apertura del 28-11. Por eso no aparecía en las búsquedas.
+- **Sitemap enviado el 2-12** (antes no lo estaba): estado *Correcto*, 2 páginas descubiertas.
+  Validación de la corrección **iniciada el 2-12**: 1 pendiente, 0 errores. Ahora hay que
+  esperar a que Google vuelva a pasar (de días a dos semanas); no hay nada más que apretar.
+- Bing todavía no lo tiene (consultado el 2-12).
+
+**🔴 La lección del robots.txt, que vale para siempre:** `Disallow` le prohíbe a Google LEER la
+página, y el `noindex` viaja DENTRO de la página. Bloquear algo por robots.txt es lo que impide
+que se desindexe: Google nunca ve el cartel y puede listar la dirección igual si alguien la
+enlaza. Por eso el 2-12 se sacó `Disallow: /consultas`: ahora los buscadores entran, leen el
+noindex (cabecera + página) y lo excluyen en firme. Lo único que ven es el botón de entrar.
+A los rastreadores de IA (GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended,
+CCBot, Bytespider, Amazonbot, meta-externalagent) se los bloquea por nombre, porque a ellos el
+noindex no los obliga. Al sitio público sí entran, a propósito: que citen el podcast sirve.
+
+**Landing, cambios de Vic ese día:**
+- **TikTok** como canal (`@detrasdelcartelpodcast`, confirmado por él), con logo propio.
+- **Dos bloques separados**, arriba y en el pie: `ESCUCHANOS EN` (Spotify, YouTube, Apple) y
+  `SEGUINOS EN` (Instagram, TikTok). Antes era uno solo titulado "Escuchanos" con Instagram
+  adentro, donde no se escucha nada. Los dos usan **la misma grilla de 3**, así las de abajo
+  quedan alineadas con las de arriba y el lugar libre espera la red que venga.
+- En **celular van en una sola fila**, con el logo arriba y el nombre debajo (al lado no entra
+  "Apple Podcasts"), todas del mismo alto.
+- En el pie, **los cuatro logos siempre visibles y en color**; los que no tienen enlace, apenas
+  más tenues y sin clic. Decisión de Vic por sobre la propuesta de esconderlos.
+- **El último episodio subió**: va antes de los canales. Primero el contenido, después las
+  plataformas.
+- **Modo noche por defecto** en celular y computadora, sin mirar el modo del dispositivo. Se
+  renovó el nombre con que se guarda la preferencia (`dc-theme-2`) para descartar las
+  elecciones viejas: quien tenía "claro" recordado seguía viendo la web clara y parecía que el
+  cambio no funcionaba. 🔴 Al cambiar un valor por defecto que se recuerda en el navegador, hay
+  que renovar el nombre o el cambio no se ve.
+
+**Medido y descartado:** la portada se sirve sin caché (`force-dynamic`) porque `proxy.js` firma
+los scripts con un número al azar por visita. Se midió: el primer byte tarda 0,3 s contra 0,14 s
+de un archivo estático. **No se toca**: sacar esa firma para ganar 150 ms obligaría a permitir
+scripts sin firma en la política de seguridad.
+
+**Herramienta nueva:** `tools/search-console.py` lee la indexación desde la terminal. Le falta
+que alguien cree credenciales OAuth en el Google Cloud **del podcast** (ver su cabecera); con el
+token de Inmovalue no se puede, y usarlo cruzaría las cuentas que esta app mantiene separadas.
 
 ### 🚀 DEPLOY 2 PENDIENTE (solo el enlace de Apple)
 **Cuándo:** cuando se haya publicado el primer episodio y se haya enviado el programa a Apple (Apple asigna el número al enviar). **Qué:** pegar el enlace de Apple en `siteConfig.channels` (`id: "apple"`, campo `url`). **Cómo:** `npm run probar` (33 OK) → `npm run build` → `/security-review` → `git push origin main` → verificar en vivo (tarjeta de Apple activa y enlace correcto; `/api/episodios` con el episodio). Detalle en `RUNBOOK.md` → "Día de lanzamiento".

@@ -138,8 +138,14 @@ def _spotify(c: dict) -> dict:
             c['resumen'],
             'Detrás del Cartel. El lado B del mercado inmobiliario.\n'
             'Con Daniel Bryn y Víctor Miascovsky.',
-            # Las consultas y los mitos SÍ van: es el texto por el que te encuentran, y en
-            # Apple el título y este cuerpo son lo único que hay. Los minutos no.
+            # 🔴 LOS MINUTOS TAMBIÉN VAN. Estaba al revés: decía que en Spotify no servían.
+            # Lo desmiente la propia pantalla de Spotify al publicar: «también puedes agregar
+            # tus propios capítulos directamente a la descripción del episodio» (10-12-2026,
+            # mirándola con Vic). Quedan clicables igual que en YouTube.
+            'EN ESTE EPISODIO\n' + '\n'.join(
+                f'{x["tiempo"]} {x["titulo"]}' for x in c['capitulos']),
+            # Las consultas y los mitos: es el texto por el que te encuentran, y en Apple el
+            # título y este cuerpo son lo único que hay.
             # Cada una es su propio párrafo: un bloque único de 2.000 caracteres no se lee.
             *[x for x in _consultas_y_mitos(c) if x.strip()],
             'Mirá el episodio en video y escuchalo en todas las plataformas: '

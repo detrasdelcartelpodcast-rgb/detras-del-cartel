@@ -46,9 +46,12 @@ def t_youtube_lleva_los_minutos():
     assert '14:34 Buzón: Caso 2' in desc
 
 
-def t_spotify_no_lleva_los_minutos():
+def t_spotify_tambien_lleva_los_minutos():
+    """Corregido el 10-12-2026: la pantalla de Spotify dice que los capítulos se pueden
+    poner en la descripción, y quedan clicables. Antes esta prueba exigía lo contrario."""
     desc = TODAS['spotify']['campos']['descripcion']['valor']
-    assert not HORA.search(desc), f'se colaron minutos en la descripción de Spotify: {desc}'
+    assert 'EN ESTE EPISODIO' in desc
+    assert '0:00 EL ARRANQUE' in desc, 'el índice con los minutos tiene que estar'
 
 
 def t_spotify_sin_la_marca_en_el_titulo():
@@ -97,7 +100,7 @@ def t_html_de_spotify_bien_formado():
 
 
 prueba('YouTube: la descripción lleva los minutos de los capítulos', t_youtube_lleva_los_minutos)
-prueba('🔴 Spotify: la descripción NO lleva minutos (ahí no son hipervínculos)', t_spotify_no_lleva_los_minutos)
+prueba('Spotify: la descripción SÍ lleva el índice con los minutos', t_spotify_tambien_lleva_los_minutos)
 prueba('Spotify: el título va sin «| Detrás del Cartel» (el programa ya es la carpeta)', t_spotify_sin_la_marca_en_el_titulo)
 prueba('YouTube: el título SÍ lleva el nombre del programa (el video aparece suelto)', t_youtube_si_lleva_la_marca)
 prueba('Cada plataforma usa su formato de imagen: YouTube rectangular, Spotify y Apple cuadrada', t_cada_una_usa_su_imagen)

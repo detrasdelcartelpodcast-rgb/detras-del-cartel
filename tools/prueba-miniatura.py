@@ -24,7 +24,8 @@ Qué prueba, con medidas tomadas del navegador real (WebKit = el motor del iPhon
 
 Los «calcos» del reproductor son capturas reales de un embed de YouTube al que se le sirvió
 nuestra propia miniatura como póster (interceptando la imagen con Playwright). Viven en
-`Miniaturas/_fuentes/CALCO_REPRODUCTOR_*.png`. Para rehacerlos: `tools/calco-reproductor.mjs`.
+`Miniaturas/_fuentes/CALCO_REPRODUCTOR_*.png`. Para rehacerlos: `tools/calco-reproductor.mjs` (la captura) y después
+`tools/calco-restar.py` (le resta la miniatura original y deja sólo lo que dibuja YouTube).
 
 Uso:
   python3 tools/prueba-miniatura.py --miniatura ".../MINIATURA_CAP01.jpg" [--salida hoja.jpg]

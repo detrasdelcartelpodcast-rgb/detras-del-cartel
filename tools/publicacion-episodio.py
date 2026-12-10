@@ -68,6 +68,9 @@ def leer_escaleta(numero: str):
         for c in f:
             if c.lower().startswith('tema eje'):
                 tema = c.split(':', 1)[1].strip() if ':' in c else c
+                # La celda trae pegados los datos de rodaje: «… | Duración: 20 Minutos |
+                # Formato: 100% Paritario | Hoja de Mesa Apaisada». Eso no va en el título.
+                tema = re.split(r'\s*\|\s*|\s+Duración:|\s+Formato:', tema)[0].strip()
     bloques = []
     for f in filas:
         paso = f[0] if f else ''

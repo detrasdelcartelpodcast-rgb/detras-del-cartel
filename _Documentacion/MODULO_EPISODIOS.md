@@ -215,6 +215,9 @@ El motivo: quien llega y encuentra un solo episodio no vuelve; con tres puede en
       cayendo a pedazos"*. **B)** `NADIE` / «quiere decirlo primero» — de [00:00]: *"nadie quiere
       ser el primero en decir, tenemos que vender la casa de los viejos"*. **Decide Vic.**
 - [ ] **Subir 2 o 3 versiones de cada una y dejar que YouTube las pruebe en A/B.**
+- [ ] 🔴 **Decidir el título del CAP 01.** El borrador toma el «Tema Eje» de la escaleta, que
+      dice **96%**; el video dice **95%** y la miniatura también. Hay que elegir uno y que el
+      título, la miniatura y lo que se escucha digan lo mismo. **Decide Vic.**
 - [ ] **Investigación SEO/AEO/GEO** (pedida por Vic el 10-12): qué conviene generar para que el
       podcast sea encontrable y citado por buscadores con IA. 15 fuentes oficiales ya verificadas
       (las de la sección 6); **falta todo lo de AEO/GEO**, que no se pudo verificar.
@@ -251,6 +254,9 @@ miniatura · probada · publicación — más si ya está en el canal (cruza el 
 | **Probar en todas** | `tools/prueba-miniatura.py` | instantáneo |
 | **Borrador de publicación** | `tools/publicacion-episodio.py` | instantáneo |
 | **Subir a YouTube** | abre YouTube Studio | a mano |
+
+Aparte, fuera de la pantalla: `tools/calco-reproductor.mjs` + `tools/calco-restar.py` rehacen
+el calco del reproductor de YouTube. **Sólo hace falta si YouTube cambia el reproductor.**
 
 Todo local, **0 tokens**. Corre con el intérprete de la caja (`.venv/bin/python`), que es el
 único que tiene torch + MPS y mlx-whisper.

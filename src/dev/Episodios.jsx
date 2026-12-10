@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Clapperboard, X, Check, Loader2, AlertTriangle, FileText, Image as ImageIcon,
   ListOrdered, RefreshCw, Upload,
@@ -103,6 +104,11 @@ export default function Episodios() {
         <Clapperboard size={18} />
       </button>
 
+      {/* 🔴 El panel va por un PORTAL a <body>, no acá adentro. La barra flotante tiene
+          `backdrop-blur`, y un filtro crea un bloque contenedor: un hijo con `position: fixed`
+          se posiciona respecto de la barra, no de la pantalla, y el panel no se veía.
+          Comprobado el 10-12-2026 con una captura del navegador. */}
+      {createPortal(
       <div className="fixed inset-0 z-[10000] bg-black/70 flex items-start justify-center overflow-auto p-4"
            onClick={(e) => { if (e.target === e.currentTarget) setAbierto(false); }}>
         <div className="bg-gray-900 text-gray-100 rounded-2xl border border-gray-700 shadow-2xl w-full max-w-5xl my-6">
@@ -164,10 +170,10 @@ export default function Episodios() {
                     </button>
 
                     <div className="flex items-center gap-1.5 bg-gray-800/60 rounded-lg p-1">
-                      <input value={f.numero ?? ''} placeholder="95%"
+                      <input value={f.numero ?? ''} placeholder="el dato"
                              onChange={(e) => setFondo((s) => ({ ...s, [ep.nombre]: { ...f, numero: e.target.value } }))}
                              className="w-20 bg-transparent text-xs px-2 py-1 outline-none placeholder-gray-600" />
-                      <input value={f.frase ?? ''} placeholder="no se vende"
+                      <input value={f.frase ?? ''} placeholder="la frase en rojo"
                              onChange={(e) => setFondo((s) => ({ ...s, [ep.nombre]: { ...f, frase: e.target.value } }))}
                              className="w-32 bg-transparent text-xs px-2 py-1 outline-none placeholder-gray-600" />
                       <button onClick={() => correr('fondo', ep, { numero: f.numero, frase: f.frase })}
@@ -226,7 +232,7 @@ export default function Episodios() {
             </p>
           </div>
         </div>
-      </div>
+      </div>, document.body)}
     </>
   );
 }

@@ -191,3 +191,20 @@ prueba('Capítulos: una pregunta larga ancla aunque esté repartida en varias l�
 prueba('🔴 Capítulos: un subcapítulo que no está en el audio NO se agrega', t_lo_que_no_esta_no_se_inventa)
 
 print(f'{ok} pruebas OK (plataformas y capítulos)')
+
+
+def t_sin_signos_de_ia():
+    """Vic, 28-11-2026: ni comillas angulares ni raya larga en ningún texto publicado."""
+    for id_p, p in TODAS.items():
+        for k, campo in p['campos'].items():
+            v = campo.get('valor')
+            textos = v if isinstance(v, list) else [v]
+            for x in textos:
+                if not isinstance(x, str):
+                    continue
+                for s in ('«', '»', '—'):
+                    assert s not in x, f'{id_p}.{k} tiene «{s}»: delata un texto de IA'
+
+
+prueba('🔴 Nada publicado lleva comillas angulares ni raya larga', t_sin_signos_de_ia)
+print(f'{ok} pruebas OK (todo)')

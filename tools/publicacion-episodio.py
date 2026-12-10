@@ -113,10 +113,27 @@ def leer_escaleta(numero: str):
             if orden > 1:          # el primero YA es el arranque del bloque
                 subbloques.append({'titulo': f'{etiqueta} {orden}', 'ancla': frase})
 
+        # 🔴 EL TEXTO PARA LAS BÚSQUEDAS (Vic, 10-12-2026). El nombre del capítulo se muestra
+        # en una tira angosta y se corta: tiene que ser corto. Pero la descripción tiene
+        # 5.000 caracteres y es donde YouTube busca coincidencias, así que ahí van la
+        # consulta COMPLETA y los mitos, con las palabras que la gente realmente escribe
+        # («autorización exclusiva», «donación con usufructo», «quincho sin planos»).
+        # Todo sale textual de la escaleta: es lo que se leyó al aire.
+        consulta, mitos, apuntes = None, [], []
+        if re.search(r'PREGUNTA\s+COMPLETA', disparador, re.I) and frases:
+            consulta = frases[0]
+        for m2 in re.finditer(r'MITO\s*\d\s*(?:\([^)]*\))?\s*:?\s*«([^»]{15,})»', disparador, re.I):
+            mitos.append(m2[1])
+        for linea in disparador.split('\n'):
+            linea = linea.strip()
+            if linea.startswith('•') and '«' not in linea:
+                apuntes.append(linea.lstrip('•').strip())
+
         bloques.append({'planificado': inicio, 'fin_planificado': fin,
                         'titulo': titulo or 'Bloque',
                         'ancla': frases[0] if frases else '',
-                        'subbloques': subbloques})
+                        'subbloques': subbloques,
+                        'consulta': consulta, 'mitos': mitos, 'apuntes': apuntes})
     if not bloques:
         raise SystemExit('❌ La escaleta no tiene filas con tiempos')
     return tema, bloques, nombre
@@ -285,6 +302,12 @@ def main():
         'capitulos': [{'tiempo': hhmmss(c['seg']), 'titulo': c['titulo'],
                        'planificado': hhmmss(c['planificado']), 'anclado_por': c['como']}
                       for c in capitulos],
+        # Para el cuerpo de la descripción (ver §«el texto para las búsquedas»).
+        'consultas': [{'pregunta': b['consulta'],
+                       'apuntes': b['apuntes'],
+                       'respuesta': ajustes.get('respuestas', {}).get(b['consulta'], '')}
+                      for b in bloques if b.get('consulta')],
+        'mitos': [m for b in bloques for m in b.get('mitos', [])],
         'etiquetas': ETIQUETAS_FIJAS,
         'duracion_real_seg': tramos[-1]['seg'],
         'duracion': hhmmss(tramos[-1]['seg']),

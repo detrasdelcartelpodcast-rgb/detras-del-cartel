@@ -45,6 +45,16 @@ def sin_numero(titulo: str) -> str:
     return re.sub(r'^#\d+\s*·\s*', '', titulo).strip()
 
 
+# 🔴 Regla vigente (Vic, 28-11-2026): NI comillas angulares («») NI raya larga (—) en
+# ningún texto que se publique: son las dos señales que delatan un texto escrito por una IA.
+# Dentro del código y de los comentarios da igual; acá hablamos de lo que sale publicado.
+SIGNOS_PROHIBIDOS = ('«', '»', '—')
+
+
+def sin_signos_de_ia(texto: str) -> str:
+    return texto.replace('«', '"').replace('»', '"').replace('—', '·')
+
+
 def a_html(lineas: list[str]) -> str:
     """Las notas del episodio en el HTML básico que acepta Spotify (y que copia al RSS)."""
     partes = []
@@ -57,18 +67,48 @@ def a_html(lineas: list[str]) -> str:
 
 # ------------------------------------------------------- una por plataforma
 
+def _consultas_y_mitos(c: dict) -> list[str]:
+    """
+    El cuerpo con el texto que se busca. Decidido con Vic el 10-12-2026: el nombre del
+    capítulo se corta en pantalla, así que queda corto; la explicación va acá, donde hay
+    5.000 caracteres y donde YouTube busca coincidencias. Google además puede sacar de los
+    minutos de la descripción los «momentos clave» que muestra en el buscador.
+
+    🔴 Las preguntas y los mitos van TEXTUALES de la escaleta: es lo que se leyó al aire.
+    La respuesta es lo único redactado, y sale de `ajustes.json`; mientras no esté escrita,
+    van los apuntes de la escaleta marcados como borrador, nunca como si fueran lo dicho.
+    """
+    partes = []
+    if c.get('consultas'):
+        partes += ['', 'LAS CONSULTAS QUE RESPONDIMOS']
+        for x in c['consultas']:
+            partes.append(f'"{x["pregunta"]}"')
+            if x.get('respuesta'):
+                partes.append(f'→ {x["respuesta"]}')
+            elif x.get('apuntes'):
+                partes.append('→ [BORRADOR, sale de la escaleta y hay que redactarlo] '
+                              + ' · '.join(x['apuntes'][:3]))
+            partes.append('')
+    if c.get('mitos'):
+        partes += ['LOS MITOS DE ESTE EPISODIO']
+        partes += [f'"{m}"' for m in c['mitos']]
+    return partes
+
+
 def _youtube(c: dict) -> dict:
     descripcion = '\n'.join([
         c['resumen'],
         '',
-        'Detrás del Cartel — el lado B del mercado inmobiliario.',
+        'Detrás del Cartel. El lado B del mercado inmobiliario.',
         'Con Daniel Bryn y Víctor Miascovsky.',
         '',
         'Escuchalo también en Spotify y en Apple Podcasts: https://detrasdelcartel.com',
         '',
-        'CAPÍTULOS',
-        # 🔴 Los minutos acá SÍ: en YouTube es lo que crea los hipervínculos de la barra.
+        'EN ESTE EPISODIO',
+        # 🔴 Los minutos acá SÍ: en YouTube es lo que crea los hipervínculos de la barra,
+        # y de acá puede sacar Google los «momentos clave» del resultado de búsqueda.
         *[f'{x["tiempo"]} {x["titulo"]}' for x in c['capitulos']],
+        *_consultas_y_mitos(c),
     ])
     return {
         'titulo': {'valor': c['titulo'], 'limite': 100},
@@ -91,8 +131,11 @@ def _spotify(c: dict) -> dict:
                            '«#1 ·» (el número va en su propio campo, acá abajo)'},
         'descripcion': {'valor': a_html([
             c['resumen'],
-            'Detrás del Cartel — el lado B del mercado inmobiliario.\n'
+            'Detrás del Cartel. El lado B del mercado inmobiliario.\n'
             'Con Daniel Bryn y Víctor Miascovsky.',
+            # Las consultas y los mitos SÍ van: es el texto por el que te encuentran, y en
+            # Apple el título y este cuerpo son lo único que hay. Los minutos no.
+            '\n'.join(x for x in _consultas_y_mitos(c) if x.strip()),
             'Mirá el episodio en video y escuchalo en todas las plataformas: '
             '<a href="https://detrasdelcartel.com">detrasdelcartel.com</a>',
         ]), 'nota': 'HTML básico (p, br, listas, enlaces https). 🔴 SIN los minutos de los '
@@ -157,13 +200,22 @@ PLATAFORMAS = [
 
 def armar_todas(comun: dict) -> dict:
     """Lo común del episodio traducido a lo que lleva cada plataforma."""
-    return {
-        p['id']: {
+    salida = {}
+    for p in PLATAFORMAS:
+        campos = p['armar'](comun)
+        # 🔴 El filtro de los signos de IA se aplica ACÁ, sobre todo lo que sale publicado,
+        # y no en cada texto a mano: así no depende de que nadie se olvide.
+        for campo in campos.values():
+            if isinstance(campo.get('valor'), str):
+                campo['valor'] = sin_signos_de_ia(campo['valor'])
+            elif isinstance(campo.get('valor'), list):
+                campo['valor'] = [sin_signos_de_ia(v) if isinstance(v, str) else v
+                                  for v in campo['valor']]
+        salida[p['id']] = {
             'nombre': p['nombre'],
             'publica': p['publica'],
             'estado': p['estado'],
             'imagen_que_usa': p['imagen'],
-            'campos': p['armar'](comun),
+            'campos': campos,
         }
-        for p in PLATAFORMAS
-    }
+    return salida

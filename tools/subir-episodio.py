@@ -330,7 +330,12 @@ def main():
     if not video:
         raise SystemExit(f'❌ No encuentro el video de {args.episodio} en {EPISODIOS}')
     miniatura = MINIATURAS / f'MINIATURA_CAP{numero}.jpg'
-    srt = carpeta / 'subtitulos.srt'
+    # 🔴 Se sube el .vtt, no el .srt: el .vtt lleva la posición que pone los carteles ARRIBA,
+    # fuera de donde la edición dibuja los nombres de los conductores. Comprobado en el video
+    # real el 10-12-2026. Si por lo que sea no está, se cae al .srt y salen abajo.
+    srt = carpeta / 'subtitulos.vtt'
+    if not srt.exists():
+        srt = carpeta / 'subtitulos.srt'
 
     frenar_si_esta_a_medias(yt)          # 🔴 antes de cualquier otra cosa
 

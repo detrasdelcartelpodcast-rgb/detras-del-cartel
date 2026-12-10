@@ -283,6 +283,28 @@ privado**; la fecha se pone aparte.
   seis veces.
 - Nada con marcas de borrador o texto de relleno puede subir: hay un control bloqueante.
 
+### 🔴 LOS SUBTÍTULOS VAN ARRIBA DEL CUADRO (probado el 10-12-2026)
+
+Abajo es donde la edición dibuja los rótulos con los nombres de los conductores, y los
+subtítulos se los montaban encima. Vic: *«aparecen en la edición nuestros nombres y los
+subtitulados de YouTube se ponen arriba»*.
+
+**Lo que se probó, en este orden, sobre el video real:**
+1. ¿Se pueden apagar desde la página? **No.** La documentación oficial de YouTube sólo permite
+   forzarlos ENCENDIDOS (`cc_load_policy=1`). El `0` significa «seguí la preferencia del
+   espectador», no «apagados». Es deliberado: es una preferencia de accesibilidad.
+2. ¿Se puede mover la posición? **No está documentado, ni a favor ni en contra.** Así que se
+   probó: se subió el mismo texto en **WebVTT** con `line:0%` y se le pidió a YouTube el
+   archivo de vuelta. Lo devolvió con los 696 carteles posicionados: **no descarta la
+   posición al recibirla.** Vic lo miró en el reproductor: quedan arriba.
+
+**Cómo quedó, para siempre y sin que nadie se acuerde:** `transcribir-episodio.py` deja
+`subtitulos.srt` (la fuente, se usa para todo lo demás) y `subtitulos.vtt` con la posición.
+`subir-episodio.py` sube **el .vtt**; si no existe, cae al .srt y salen abajo.
+
+⚠️ No está en la documentación de YouTube: si algún día cambian el reproductor, esto deja de
+funcionar sin avisar. Mirarlo cuando se suba un episodio nuevo.
+
 🔴 **Lo único que NO sale por API: marcar la lista como podcast.** Devuelve «Precondition
 check failed» sin decir cuál, y se probó con la lista pública, con imagen propia y con el
 episodio público. Se hace una vez desde **Studio → Contenido → Playlists → «Detrás del

@@ -251,3 +251,52 @@ def t_deja_pasar_un_texto_terminado():
 prueba('🔴 No se sube nada con marcas de borrador ni texto de relleno', t_no_sube_con_marcas_de_borrador)
 prueba('Un texto terminado sí pasa el control', t_deja_pasar_un_texto_terminado)
 print(f'{ok} pruebas OK (todo)')
+
+
+# ─────────────────────────────────────────── los subtítulos van ARRIBA del cuadro
+# Probado en el video real el 10-12-2026: abajo se montaban sobre los rótulos con los
+# nombres de los conductores. YouTube guarda la posición del WebVTT y la respeta.
+
+_rt = Path(__file__).parent / 'transcribir-episodio.py'
+_st = importlib.util.spec_from_file_location('transcribir_episodio', _rt)
+_tr = importlib.util.module_from_spec(_st)
+_st.loader.exec_module(_tr)
+
+SRT = """1
+00:00:00,000 --> 00:00:02,000
+Primera linea
+
+2
+00:00:02,439 --> 00:00:08,098
+Segunda linea
+partida en dos
+
+3
+00:00:09,000 --> 00:00:10,000
+
+"""
+
+
+def t_el_vtt_pide_los_carteles_arriba():
+    v = _tr.a_vtt(SRT)
+    assert v.startswith('WEBVTT'), 'tiene que ser un WebVTT válido'
+    assert v.count('line:0%') == 2, f'los dos carteles con texto van arriba: {v}'
+    assert '00:00:02.439 -->' in v, 'la coma del .srt pasa a punto en el .vtt'
+    assert 'partida en dos' in v, 'no se pierden los renglones'
+
+
+def t_el_vtt_saltea_los_carteles_vacios():
+    v = _tr.a_vtt(SRT)
+    assert '00:00:09.000' not in v, 'un cartel sin texto no va'
+
+
+def t_los_nombres_propios_tambien_en_el_vtt():
+    v = _tr.a_vtt('1\n00:00:00,000 --> 00:00:02,000\nDaniel Brin en Zipcoach\n')
+    corregido = _tr.corregir(v)
+    assert 'Daniel Bryn' in corregido and 'Zipcode' in corregido
+
+
+prueba('🔴 Subtítulos: el .vtt pide los carteles ARRIBA (abajo tapan los nombres)', t_el_vtt_pide_los_carteles_arriba)
+prueba('Subtítulos: los carteles vacíos no pasan al .vtt', t_el_vtt_saltea_los_carteles_vacios)
+prueba('Subtítulos: las correcciones de nombres también valen en el .vtt', t_los_nombres_propios_tambien_en_el_vtt)
+print(f'{ok} pruebas OK (todo)')

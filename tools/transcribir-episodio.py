@@ -118,6 +118,9 @@ def transcribir(video: pathlib.Path) -> pathlib.Path:
         encoding='utf-8',
     )
 
+    (salida / 'subtitulos.vtt').write_text(
+        a_vtt((salida / 'subtitulos.srt').read_text(encoding='utf-8')), encoding='utf-8')
+
     print(f'    listo: {len(tramos)} tramos → {salida}', flush=True)
     return salida
 
@@ -198,6 +201,30 @@ def recortar_srt(contenido: str) -> str:
     return '\n'.join(salida)
 
 
+# 🔴 LOS SUBTÍTULOS VAN ARRIBA. Probado en el CAP 01 el 10-12-2026, sobre el video real:
+# YouTube guarda la posición del WebVTT (devolvió los 696 carteles con `line:0%`) Y el
+# reproductor la respeta. Vic lo miró: *"quedó todo arriba y bien porque no interfiere con
+# nada"*.
+# Por qué importa: abajo es donde la edición pone los rótulos con los nombres de los
+# conductores, y los subtítulos se los montaban encima. Arriba no hay nada.
+# No está en la documentación de YouTube, ni a favor ni en contra: se comprobó mirándolo.
+# El .srt no se toca —sirve para todo lo demás—; el .vtt es el que se sube.
+ARRIBA = 'line:0% position:50% align:center'
+
+
+def a_vtt(srt: str) -> str:
+    """Pasa el .srt a WebVTT pidiendo que los carteles se dibujen arriba del cuadro."""
+    salida = ['WEBVTT', '']
+    for bloque in srt.strip().split('\n\n'):
+        partes = bloque.strip().split('\n', 2)
+        if len(partes) < 3 or '-->' not in partes[1] or not partes[2].strip():
+            continue
+        salida.append(f"{partes[1].replace(',', '.').strip()} {ARRIBA}")
+        salida.append(partes[2])
+        salida.append('')
+    return '\n'.join(salida)
+
+
 def corregir_lo_ya_hecho() -> None:
     """
     Pasa las correcciones por lo que YA está transcrito, sin volver a transcribir.
@@ -220,6 +247,11 @@ def corregir_lo_ya_hecho() -> None:
                 cambios = sum(1 for a, b in zip(antes.split('\n'), despues.split('\n')) if a != b)
                 f.write_text(despues, encoding='utf-8')
                 print(f'  ✅ {carpeta.name}/{archivo}: {cambios} líneas corregidas')
+        srt = carpeta / 'subtitulos.srt'
+        if srt.exists():
+            (carpeta / 'subtitulos.vtt').write_text(
+                a_vtt(srt.read_text(encoding='utf-8')), encoding='utf-8')
+            print(f'  ✅ {carpeta.name}/subtitulos.vtt: rehecho (carteles arriba)')
     print('🔴 Los subtítulos que ya estén en YouTube hay que volver a cargarlos: '
           'subir-episodio.py --completar')
 

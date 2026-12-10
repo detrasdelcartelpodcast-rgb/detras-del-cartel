@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { separar } from '../lib/youtube.js';
 import { ChevronRight, Play } from 'lucide-react';
 
 /* ==========================================================================
@@ -53,11 +54,6 @@ export function useEpisodios(habilitado) {
 }
 
 // "#5 · Título" -> { numero: "5", titulo: "Título" }
-function separar(titulo) {
-  const m = /^#\s*(\d{1,4})\s*[·|:\-–—]\s*(.+)$/.exec(titulo);
-  return m ? { numero: m[1], titulo: m[2] } : { numero: null, titulo };
-}
-
 function fechaLarga(iso) {
   try {
     return new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(iso));

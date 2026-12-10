@@ -34,7 +34,7 @@ import os
 import re
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -50,6 +50,7 @@ LISTA = 'Detrás del Cartel'
 API = 'https://www.googleapis.com/youtube/v3'
 SUBIDA = 'https://www.googleapis.com/upload/youtube/v3'
 TROZO = 8 * 1024 * 1024          # 8 MB por pedazo
+BUENOS_AIRES = timezone(timedelta(hours=-3))   # sin horario de verano desde 2009
 
 
 # ------------------------------------------------------------------ permiso
@@ -341,12 +342,14 @@ def main():
 
     estado = {'privacyStatus': 'private', 'selfDeclaredMadeForKids': False}
     if args.programar:
-        # Se manda en UTC. Buenos Aires es UTC-3 todo el año (no hay horario de verano).
-        local = datetime.strptime(args.programar, '%Y-%m-%d %H:%M')
-        estado['publishAt'] = local.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z') \
-            if local.tzinfo else (local.replace(tzinfo=timezone.utc).isoformat()
-                                  .replace('+00:00', 'Z'))
-        estado['publishAt'] = re.sub(r'\.\d+', '', estado['publishAt'])
+        # 🔴 La fecha se escribe en hora de Buenos Aires y YouTube la quiere en UTC.
+        # Estaba MAL: `strptime` devuelve una fecha sin huso, y el código le pegaba el huso
+        # UTC encima en vez de convertirla. Pedir las 09:00 publicaba a las 06:00 de Buenos
+        # Aires, tres horas antes. Lo encontró una revisión externa el 10-12-2026, antes de
+        # programar el CAP 02.
+        # Buenos Aires es UTC-3 todo el año: no hay horario de verano desde 2009.
+        local = datetime.strptime(args.programar, '%Y-%m-%d %H:%M').replace(tzinfo=BUENOS_AIRES)
+        estado['publishAt'] = local.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
     cuerpo = {
         'snippet': {

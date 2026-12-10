@@ -93,10 +93,16 @@ arranca ahora con ese aviso: **lo investigado es un borrador hasta que se ve el 
 3. **Los textos del 2 y el 3** (resumen y respuestas) en sus `ajustes.json`.
 4. **CAP 03, minuto 4:32**: la transcripción dice «Parecía Cambosa» y nadie sabe qué palabra es.
    Hasta saberlo no se corrige (se agrega a `CORRECCIONES` en `transcribir-episodio.py`).
-5. 🔴 **Licencia del jingle (Suno)**: confirmar si la cuenta era **paga** cuando se generó. En
-   el plan gratuito el uso comercial no está permitido y pagar después **no lo arregla hacia
-   atrás**. Si era gratuita, hay que rehacerlo antes de seguir publicando. Registrado para
-   revisar el 15-12.
+5. 🎵 **Música: del CAP 04 en adelante va un jingle con licencia.** El bumper actual
+   (`DetrasDelCartel_2126_Track3.mp3`, 12 s en el video) se generó con **Suno en cuenta
+   gratuita**: Vic capturó la reproducción porque no lo dejaba descargar, y el MP3 es una
+   conversión con ffmpeg sin metadatos de Suno. En el plan gratuito no hay uso comercial, y
+   según la ayuda oficial de Suno **suscribirse después no da derechos hacia atrás**.
+   **Decisión de Vic (10-12): los CAP 01, 02 y 03 quedan como están** —ya editados, el 01 ya
+   publicado— **y se cambia del CAP 04**. Riesgo asumido, planteado y discutido.
+   Para el 04 (cerca del 24-01): un mes de Suno Pro y regenerar bajando el archivo de verdad,
+   o música de biblioteca comercial (Mixkit, la que ya se usa en los Shorts). **Guardar el
+   comprobante y la fecha** del tema que se publique.
 6. Opcional, para cuando haga falta: páginas por episodio (`/ep/N`) — habilitan los botones de
    compartir y el SEO por capítulo; LinkedIn como cuarta plataforma en `plataformas.py`.
 

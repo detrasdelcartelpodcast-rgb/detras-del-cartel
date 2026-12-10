@@ -325,9 +325,12 @@ con `/ar/` o `/us/` fijo, el de afuera ve una tienda que no es la suya.
       Queda sin efecto lo del perfil de Chrome y el robot de navegador: no se usa ninguno.
 - [x] **Alta en Apple Podcasts** (10-12, aprobada el mismo día): `id6845735157`. §7 Paso 6.
 - [x] **Lista de YouTube marcada como podcast** (10-12): pedía imagen cuadrada.
-- [ ] 🔴 **Licencia del jingle (Suno)**: confirmar si la cuenta era **paga** cuando se generó.
-      En el plan gratuito el uso comercial no está permitido y pagar después no lo arregla
-      hacia atrás. Si era gratuita, hay que rehacer el jingle. **Revisar el 15-12.**
+- [ ] 🎵 **Jingle con licencia para el CAP 04** (cerca del 24-01). El bumper actual se generó
+      con Suno en cuenta **gratuita** (se capturó la reproducción; el MP3 es una conversión con
+      ffmpeg, sin metadatos de Suno) y suscribirse después no da derechos hacia atrás.
+      **Vic decidió el 10-12 que los CAP 01-03 quedan como están y se cambia del 04.** Camino:
+      un mes de Suno Pro regenerando y bajando el archivo, o biblioteca comercial. Guardar el
+      comprobante y la fecha.
 - [x] **Miniatura del CAP 01** — hecha el 10-12 (`Miniaturas/MINIATURA_CAP01.jpg`), **a la espera
       del OK de Vic**. Procedimiento y herramienta cerrados (§10).
 - [x] **Miniatura del CAP 03**: `70%` / «vende para comprar» — el dato está dicho textual en

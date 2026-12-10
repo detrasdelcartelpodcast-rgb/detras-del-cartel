@@ -102,3 +102,92 @@ prueba('Apple: no se carga nada, lee el RSS de Spotify', t_apple_no_carga_nada)
 prueba('Spotify: el HTML de las notas queda balanceado y sin scripts', t_html_de_spotify_bien_formado)
 
 print(f'\n{ok} pruebas OK (plataformas)')
+
+
+# ─────────────────────────────────────────── el orden de los capítulos
+# 🔴 El error del 10-12-2026: la escaleta del CAP 03 pone la consulta de los 45 días antes
+# que la de los 35 metros, y en la grabación salió al revés. Forzar el orden del guion ponía
+# capítulos donde no pasa nada. Esta prueba usa una escaleta y una transcripción inventadas
+# con el orden cambiado a propósito.
+
+import importlib.util                                           # noqa: E402
+
+_ruta = Path(__file__).parent / 'publicacion-episodio.py'
+_spec = importlib.util.spec_from_file_location('publicacion_episodio', _ruta)
+_pub = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_pub)
+
+
+def _tramos(pares):
+    return [{'seg': s, 'texto': t, 'clave': _pub.normalizar(t)} for s, t in pares]
+
+
+def t_manda_la_grabacion_no_la_escaleta():
+    bloques = [
+        {'planificado': 0, 'fin_planificado': 30, 'titulo': 'Arranque',
+         'ancla': 'Arrancamos con el dato del setenta por ciento que vende para comprar', 'subbloques': []},
+        {'planificado': 60, 'fin_planificado': 120, 'titulo': 'Caso A',
+         'ancla': 'el comprador me exige escriturar en cuarenta y cinco dias y no encuentro donde mudarme', 'subbloques': []},
+        {'planificado': 120, 'fin_planificado': 180, 'titulo': 'Caso B',
+         'ancla': 'mi casa tiene noventa metros cubiertos y construimos un quincho de treinta y cinco metros sin planos', 'subbloques': []},
+    ]
+    tramos = _tramos([
+        (0, 'Arrancamos con el dato del setenta por ciento que vende para comprar otra'),
+        (40, 'Mi casa tiene noventa metros cubiertos segun el titulo'),
+        (45, 'pero construimos un quincho de treinta y cinco metros mas sin planos municipales'),
+        (100, 'El comprador me exige escriturar en cuarenta y cinco dias'),
+        (105, 'y todavia no encuentro donde mudarme asi que estoy complicado'),
+        (170, 'cierre del programa'),
+    ])
+    r = _pub.anclar(bloques, tramos)
+    nombres = [x['titulo'] for x in r]
+    assert nombres.index('Caso B') < nombres.index('Caso A'), \
+        f'el orden lo decide la grabación, no la escaleta: salió {nombres}'
+    assert [x['seg'] for x in r] == sorted(x['seg'] for x in r), 'YouTube exige orden creciente'
+    assert r[0]['seg'] == 0, 'el primer capítulo tiene que empezar en 0:00'
+
+
+def t_la_pregunta_larga_ancla_aunque_este_repartida():
+    """Se lee en varias líneas de la transcripción: hay que buscarla por ventana."""
+    bloques = [
+        {'planificado': 0, 'fin_planificado': 60, 'titulo': 'Arranque', 'ancla': '', 'subbloques': []},
+        {'planificado': 60, 'fin_planificado': 120, 'titulo': 'Buzón',
+         'ancla': 'Firme una autorizacion exclusiva por cuatro meses y ya pasaron casi tres meses '
+                  'con solo dos visitas y nunca me dieron una devolucion', 'subbloques': []},
+    ]
+    tramos = _tramos([
+        (0, 'hola que tal arrancamos'),
+        (80, 'Firme una autorizacion exclusiva por cuatro meses con una inmobiliaria'),
+        (84, 'ya pasaron casi tres meses y tuvimos solo dos visitas'),
+        (88, 'nunca me dieron una devolucion de que dijeron los interesados'),
+        (150, 'seguimos'),
+    ])
+    r = _pub.anclar(bloques, tramos)
+    buzon = next(x for x in r if x['titulo'] == 'Buzón')
+    assert buzon['como'].startswith('frase'), f'tenía que anclarse por la frase: {buzon["como"]}'
+    assert buzon['seg'] == 80, f'ancla en la PRIMERA línea de la pregunta, no en el medio: {buzon["seg"]}'
+
+
+def t_lo_que_no_esta_no_se_inventa():
+    bloques = [
+        {'planificado': 0, 'fin_planificado': 60, 'titulo': 'Arranque', 'ancla': '', 'subbloques': []},
+        {'planificado': 60, 'fin_planificado': 120, 'titulo': 'Mitos',
+         'ancla': 'no tengo apuro espero al que se enamore de la casa',
+         'subbloques': [{'titulo': 'Mito 2',
+                         'ancla': 'le puse mucha plata en reformas y lo tengo que recuperar todo'}]},
+    ]
+    tramos = _tramos([
+        (0, 'arrancamos'),
+        (70, 'no tengo apuro economico yo espero al que se enamore de la casa'),
+        (150, 'cerramos el programa'),
+    ])
+    r = _pub.anclar(bloques, tramos)
+    assert not any(x['titulo'] == 'Mito 2' for x in r), \
+        'el segundo mito no se dijo: no puede aparecer con un minuto inventado'
+
+
+prueba('🔴 Capítulos: el orden lo decide la grabación, no la escaleta', t_manda_la_grabacion_no_la_escaleta)
+prueba('Capítulos: una pregunta larga ancla aunque esté repartida en varias líneas', t_la_pregunta_larga_ancla_aunque_este_repartida)
+prueba('🔴 Capítulos: un subcapítulo que no está en el audio NO se agrega', t_lo_que_no_esta_no_se_inventa)
+
+print(f'{ok} pruebas OK (plataformas y capítulos)')

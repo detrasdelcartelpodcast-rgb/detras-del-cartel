@@ -98,16 +98,42 @@ def leer_escaleta(numero: str):
 
         disparador = f[2] if len(f) > 2 else ''
         frases = re.findall(r'«([^»]{15,})»', disparador)
+
+        # 🔴 SUBCAPÍTULOS. Un bloque de la escaleta puede traer DOS cosas distintas dentro:
+        # «BLOQUE 4: Mitos Express» del CAP 01 tiene el mito de Vic y el de Dani, y como
+        # capítulo único el oyente no sabe que hay dos (Vic, 10-12-2026: *"creo que hay más
+        # de un mito, deberías poner un poco más completo, salvo que no tengas la seguridad
+        # de que te vaya a llevar exactamente"*).
+        # Ese «salvo» es la regla: un subcapítulo SÓLO existe si su frase aparece de verdad
+        # en la transcripción. Si no aparece, no se inventa un minuto: queda el bloque solo.
+        subbloques = []
+        for m2 in re.finditer(r'(MITO|CASO|PREGUNTA)\s*(\d)\s*(?:\([^)]*\))?\s*:?\s*«([^»]{15,})»',
+                              disparador, re.I):
+            etiqueta, orden, frase = m2[1].capitalize(), int(m2[2]), m2[3]
+            if orden > 1:          # el primero YA es el arranque del bloque
+                subbloques.append({'titulo': f'{etiqueta} {orden}', 'ancla': frase})
+
         bloques.append({'planificado': inicio, 'fin_planificado': fin,
                         'titulo': titulo or 'Bloque',
-                        'ancla': frases[0] if frases else ''})
+                        'ancla': frases[0] if frases else '',
+                        'subbloques': subbloques})
     if not bloques:
         raise SystemExit('❌ La escaleta no tiene filas con tiempos')
     return tema, bloques, nombre
 
 
 def anclar(bloques, tramos):
-    """Busca en la transcripción la frase de la escaleta. Si no aparece, regla de tres."""
+    """
+    A qué minuto del video corresponde cada punto de la escaleta.
+
+    🔴 EL ORDEN DE LA ESCALETA NO MANDA. Comprobado el 10-12-2026 en el CAP 03: la escaleta
+    pone la consulta de los 45 días antes que la de los 35 metros, y en la grabación salió
+    al revés (7:08 y 12:08). Forzar el orden del guion colocaba capítulos donde no pasa nada
+    y, peor, ponía el mito de la reserva en un minuto inventado cuando está dicho clarito en
+    14:36. Así que: cada frase se busca en TODO el video, y el orden lo decide la grabación.
+    Lo que no se encuentra —los bloques que en la escaleta no tienen frase textual, como la
+    presentación o el cierre— va por regla de tres y queda MARCADO como aproximado.
+    """
     duracion_real = tramos[-1]['seg']
     # 🔴 El plan es hasta donde TERMINA el último bloque, no hasta donde empieza. Con el
     # arranque del último, el factor salía inflado y el último capítulo caía en el final
@@ -117,34 +143,97 @@ def anclar(bloques, tramos):
 
     VACIAS = {'de', 'la', 'el', 'que', 'en', 'y', 'a', 'un', 'una', 'se', 'no', 'es', 'lo', 'por'}
 
-    # 🔴 Se recorre en el ORDEN DE LA ESCALETA y cada bloque se busca DESPUÉS del anterior.
-    # Sin esto, un bloque puede engancharse con una frase parecida dicha antes y los capítulos
-    # salen desordenados (pasó el 10-12 en el CAP 03: «Mito 1» cayó en 14:36 y «Buzón: Caso 2»
-    # en 14:39, al revés de como va el programa). YouTube además exige orden creciente.
-    anclados = []
-    piso = 0
-    for i, b in enumerate(bloques):
-        estimado = int(b['planificado'] * factor)
-        seg = max(estimado, piso + (0 if i == 0 else 30))
-        como = 'regla de tres'
-        if b['ancla']:
-            palabras = set(normalizar(b['ancla']).split()) - VACIAS
-            mejor, puntaje = None, 0
-            for t in tramos:
-                if t['seg'] < piso + (0 if i == 0 else 30):
-                    continue
-                if t['seg'] > estimado + 300:
-                    break
-                comunes = len(palabras & set(t['clave'].split()))
-                if comunes > puntaje:
-                    mejor, puntaje = t, comunes
-            if mejor and puntaje >= max(3, len(palabras) // 3):
-                seg, como = mejor['seg'], f'frase de la escaleta ({puntaje} palabras)'
-        anclados.append({**b, 'seg': seg, 'como': como})
-        piso = seg
+    def buscar(frase, preferido):
+        """
+        Dónde empieza en la transcripción lo que la escaleta tiene entre comillas.
 
-    anclados[0]['seg'] = 0      # YouTube exige que el primer capítulo empiece en 0:00
-    return anclados
+        🔴 Se compara contra una VENTANA de líneas, no contra una sola. Las preguntas del
+        buzón se leen casi palabra por palabra, pero ocupan 40 palabras repartidas en seis
+        o siete líneas de la transcripción; buscándolas línea por línea nunca juntaban
+        suficientes coincidencias y caían en «regla de tres» aunque estuvieran dichas tal
+        cual. La ventana arranca en cada línea candidata y se extiende hasta cubrir el doble
+        y medio de las palabras de la frase; el capítulo se ancla en la PRIMERA línea.
+
+        Entre dos lugares que empatan gana el más cercano a donde la escaleta lo planificó:
+        una palabra suelta se repite muchas veces a lo largo de una charla.
+        """
+        palabras = set(normalizar(frase).split()) - VACIAS
+        if not palabras:
+            return None, 0
+        # Umbral: casi la mitad de las palabras con contenido. Se habla distinto de como se
+        # escribe —se saltean palabras, se cambia el orden—, pero si no aparece ni la mitad
+        # es que eso no se dijo ahí.
+        objetivo = max(4, round(len(palabras) * 0.45))
+        tope_ventana = len(palabras) * 2.5
+
+        mejor, puntaje = None, 0
+        for i, t in enumerate(tramos):
+            vistas, contadas = set(), 0
+            for u in tramos[i:]:
+                dichas = u['clave'].split()
+                vistas.update(dichas)
+                contadas += len(dichas)
+                if contadas > tope_ventana:
+                    break
+            comunes = len(palabras & vistas)
+            if comunes > puntaje or (comunes == puntaje and mejor is not None
+                                     and abs(t['seg'] - preferido) < abs(mejor['seg'] - preferido)):
+                mejor, puntaje = t, comunes
+        return (mejor, puntaje) if mejor and puntaje >= objetivo else (None, puntaje)
+
+    # 1 · Todo lo que hay que ubicar: los bloques y, adentro, sus subcapítulos.
+    puntos = []
+    for b in bloques:
+        puntos.append({**b, 'estimado': int(b['planificado'] * factor)})
+        for sub in b.get('subbloques', []):
+            puntos.append({**sub, 'planificado': b['planificado'],
+                           'fin_planificado': b['fin_planificado'],
+                           'estimado': int(b['planificado'] * factor), 'es_sub': True})
+
+    # 2 · Cada frase, buscada en todo el video.
+    #     🔴 Un BLOQUE que no se encuentra igual va, por regla de tres y marcado: existe,
+    #     sólo que la escaleta no trae una frase textual suya (la presentación, el cierre).
+    #     Un SUBCAPÍTULO que no se encuentra se DESCARTA: lo único que lo justificaba era
+    #     estar dicho en el audio. Antes que un minuto inventado, no hay capítulo.
+    ubicados = []
+    for p in puntos:
+        p['seg'], p['como'] = p['estimado'], 'regla de tres'
+        if p.get('ancla'):
+            mejor, puntaje = buscar(p['ancla'], p['estimado'])
+            if mejor:
+                p['seg'] = mejor['seg']
+                p['como'] = f'frase de la escaleta ({puntaje} palabras)'
+            elif p.get('es_sub'):
+                print(f'   · «{p["titulo"]}» no se encontró en el audio: no se agrega')
+                continue
+        elif p.get('es_sub'):
+            continue
+        ubicados.append(p)
+    puntos = ubicados
+
+    # 3 · El orden lo decide la grabación. Primero el arranque, siempre en 0:00.
+    puntos.sort(key=lambda p: (p['seg'], 0 if p['como'].startswith('frase') else 1))
+    puntos[0]['seg'] = 0
+
+    # 4 · YouTube exige orden creciente y capítulos de 10 segundos o más. Si dos quedaron
+    #     encimados, el que se corre es el APROXIMADO: el anclado tiene prueba en el audio.
+    MINIMO = 15
+    salida = []
+    for p in puntos:
+        if salida and p['seg'] < salida[-1]['seg'] + MINIMO:
+            if p['como'].startswith('frase') and not salida[-1]['como'].startswith('frase'):
+                salida[-1]['seg'] = max(0, p['seg'] - MINIMO)       # corre el aproximado
+                if len(salida) > 1 and salida[-1]['seg'] < salida[-2]['seg'] + MINIMO:
+                    salida.pop()                                     # no entra: se descarta
+                    print(f'   · se descarta un capítulo aproximado que no entraba')
+            else:
+                p['seg'] = salida[-1]['seg'] + MINIMO
+                p['como'] += ' · corrido para no encimarse'
+        if p['seg'] >= duracion_real:
+            print(f'   · «{p["titulo"]}» caía después del final: se descarta')
+            continue
+        salida.append(p)
+    return salida
 
 
 def hhmmss(s: int) -> str:

@@ -135,7 +135,8 @@ def _spotify(c: dict) -> dict:
             'Con Daniel Bryn y Víctor Miascovsky.',
             # Las consultas y los mitos SÍ van: es el texto por el que te encuentran, y en
             # Apple el título y este cuerpo son lo único que hay. Los minutos no.
-            '\n'.join(x for x in _consultas_y_mitos(c) if x.strip()),
+            # Cada una es su propio párrafo: un bloque único de 2.000 caracteres no se lee.
+            *[x for x in _consultas_y_mitos(c) if x.strip()],
             'Mirá el episodio en video y escuchalo en todas las plataformas: '
             '<a href="https://detrasdelcartel.com">detrasdelcartel.com</a>',
         ]), 'nota': 'HTML básico (p, br, listas, enlaces https). 🔴 SIN los minutos de los '
@@ -174,8 +175,15 @@ PLATAFORMAS = [
         'nombre': 'YouTube',
         'imagen': 'rectangular',
         'publica': 'api',
-        'estado': 'falta autorizar la cuenta del podcast (permiso youtube.upload). '
-                  'Hoy el botón abre YouTube Studio y se carga a mano.',
+        'estado': 'El botón sube el video, la miniatura y los subtítulos, y lo mete en la '
+                  'lista del programa marcada como podcast. Siempre queda PRIVADO.',
+        'pasos': [
+            'Una sola vez: autorizar la cuenta del podcast con `python3 tools/youtube-auth.py`. '
+            'El login de Google no lo puede hacer un programa.',
+            'Botón «Subir a YouTube (privado)». Sube todo y deja el enlace acá.',
+            'Mirarlo privado: que la miniatura se vea, que los capítulos salten bien.',
+            'Recién ahí, ponerle la fecha de estreno.',
+        ],
         'armar': _youtube,
     },
     {
@@ -183,8 +191,27 @@ PLATAFORMAS = [
         'nombre': 'Spotify',
         'imagen': 'cuadrada',
         'publica': 'a_mano',
-        'estado': 'no existe API pública para publicar. Se sube en creators.spotify.com, que '
-                  'tiene su propio programador de fecha.',
+        'estado': 'No existe API pública para publicar: se sube a mano. Acá abajo está todo '
+                  'listo para copiar y pegar.',
+        'pasos': [
+            'Entrar a creators.spotify.com con «Continuar con Google» (la cuenta del podcast; '
+            'no tiene contraseña propia de Spotify). 🔴 Apagar la traducción de Chrome: rompe '
+            'el botón Siguiente y muestra «Algo salió mal».',
+            'Nuevo episodio → subir el audio o el video del capítulo.',
+            'Pegar el título y la descripción de acá arriba. Cargar la portada CUADRADA del '
+            'episodio (PORTADA_CAPNN.jpg), temporada 1 y el número de episodio.',
+            'Publicar, o programar la fecha con su propio calendario.',
+            '🔴 Con el PRIMER episodio el programa se hace público y nace el feed RSS: '
+            'Configuración → Disponibilidad → Distribución RSS. Ese enlace es el que necesita '
+            'Apple. Tarda hasta un día en aparecer en el buscador de Spotify.',
+        ],
+        'enlaces': {
+            'Panel de Spotify for Creators': 'https://creators.spotify.com/home',
+            'Distribución y feed RSS': 'https://creators.spotify.com/pod/show/'
+                                       '1ksoLOg5L9V1VlKSNnZz2b/podcast/distribution',
+            'El programa, cuando sea público': 'https://open.spotify.com/show/'
+                                               '1ksoLOg5L9V1VlKSNnZz2b',
+        },
         'armar': _spotify,
     },
     {
@@ -192,7 +219,25 @@ PLATAFORMAS = [
         'nombre': 'Apple Podcasts',
         'imagen': 'cuadrada',
         'publica': 'hereda',
-        'estado': 'no se carga nada: lee el feed RSS de Spotify.',
+        'estado': 'No se carga nada: lee el feed RSS de Spotify. Lo único que se hace, una '
+                  'vez en la vida, es dar de alta el programa.',
+        'pasos': [
+            'UNA SOLA VEZ, con el primer episodio ya publicado en Spotify: Apple Podcasts '
+            'Connect → Añadir programa → «con un feed RSS» → pegar el feed de Spotify.',
+            'Apple valida el feed (necesita al menos un episodio publicado) y lo revisa. '
+            'Tarda unos días.',
+            'De ahí en más, cada episodio nuevo aparece solo en unas horas. No se carga nada.',
+            '🔴 Listar por RSS es GRATIS. El Apple Podcasters Program (US$ 19,99 al año) es '
+            'para vender suscripciones: no hace falta. Si pidió datos de pago fue para '
+            'activar la cuenta, no se cobra.',
+            '⚠️ Del 24-12 al 1-1 hay demoras para programas y canales NUEVOS: conviene no '
+            'dejar el alta para esos días.',
+        ],
+        'enlaces': {
+            'Apple Podcasts Connect': 'https://podcastsconnect.apple.com',
+            'Requisitos del feed': 'https://podcasters.apple.com/support/823-podcast-requirements',
+            'Cómo funciona su buscador': 'https://podcasters.apple.com/support/3686-search-on-apple-podcasts',
+        },
         'armar': _apple,
     },
 ]
@@ -216,6 +261,8 @@ def armar_todas(comun: dict) -> dict:
             'publica': p['publica'],
             'estado': p['estado'],
             'imagen_que_usa': p['imagen'],
+            'pasos': p.get('pasos', []),
+            'enlaces': p.get('enlaces', {}),
             'campos': campos,
         }
     return salida

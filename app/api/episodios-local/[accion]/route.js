@@ -145,6 +145,8 @@ async function listarEpisodios() {
       },
       rutas: { carpeta, miniatura, portada, publicacion },
       titulo: datosPublicacion?.titulo || null,
+      // Si ya se subió: id, enlace y si quedó privado o programado. Lo escribe subir-episodio.py.
+      youtube: datosPublicacion?.youtube || null,
       // Qué va a cada plataforma. Lo arma `tools/plataformas.py`: acá no se decide nada.
       plataformas: datosPublicacion?.plataformas || null,
     })
@@ -199,6 +201,17 @@ const PROGRAMAS = {
   ],
   probar: (ep) => [path.join(RAIZ, 'tools/prueba-miniatura.py'), '--miniatura', ep.rutas.miniatura],
   publicacion: (ep) => [path.join(RAIZ, 'tools/publicacion-episodio.py'), '--episodio', ep.nombre],
+
+  // Los cuadros candidatos para recortar a los conductores. Hace falta para CADA episodio
+  // nuevo: el del 4 no puede usar las caras del 1. Vic (10-12): «no tiene una opción para
+  // subir un cuarto capítulo, como que murieron los tres».
+  fotogramas: (ep) => [path.join(RAIZ, 'tools/miniatura-episodio.py'), '--video', ep.ruta,
+                       '--contactos', ep.rutas.carpeta],
+
+  // 🔴 SUBE DE VERDAD, y siempre en PRIVADO. La fecha se pone aparte, después de mirarlo.
+  subir: (ep) => [path.join(RAIZ, 'tools/subir-episodio.py'), '--episodio', ep.nombre],
+  programar: (ep, o) => [path.join(RAIZ, 'tools/subir-episodio.py'), '--episodio', ep.nombre,
+                         '--programar', String(o?.fecha || '').slice(0, 16)],
 }
 
 function lanzar(accion, ep, opciones) {
@@ -238,8 +251,15 @@ export async function GET(request, { params }) {
   if (!permitido(request)) return json({ ok: false, error: 'sin permiso' }, 403)
 
   if (accion === 'estado') {
-    const [episodios, publicados] = await Promise.all([listarEpisodios(), publicadosEnYoutube()])
-    return json({ ok: true, episodios, publicados, carpetas: { EPISODIOS, MINIATURAS, GRABACION } })
+    const [episodios, publicados, autorizado] = await Promise.all([
+      listarEpisodios(),
+      publicadosEnYoutube(),
+      // El permiso para subir. Sólo se mira SI EXISTE el archivo: nunca se lee ni se manda
+      // su contenido al navegador.
+      existe(path.join(process.env.HOME || '', '.youtube-podcast-token.json')),
+    ])
+    return json({ ok: true, episodios, publicados, autorizado,
+                  carpetas: { EPISODIOS, MINIATURAS, GRABACION } })
   }
 
   if (accion === 'tareas') {

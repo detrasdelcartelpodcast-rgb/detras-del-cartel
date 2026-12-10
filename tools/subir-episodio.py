@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""
+Sube un episodio a YouTube. Todo por la API oficial, desde la app, sin abrir Studio.
+
+Pedido de Vic (10-12-2026): *"resolvé el proceso de subida; yo no debería ir y buscar el
+archivo y engancharlo, nada de Studio, todo interno, no me mandes a otro lado"*.
+
+Y no, no es un robot de navegador: es la API de YouTube. Un robot que mueve el mouse se rompe
+cada vez que Google cambia un botón; la API es un contrato que ellos sostienen.
+
+Qué hace, en orden:
+  1. Sube el video (en pedazos, así una subida de 2 GB se puede reanudar), con el título, la
+     descripción con los capítulos, las etiquetas y el idioma.
+  2. Le pone la miniatura.
+  3. Le carga los subtítulos (.srt) en español.
+  4. Lo mete en la lista de reproducción del programa y marca esa lista COMO PODCAST
+     (`status.podcastStatus = enabled`), que es lo que lo hace aparecer en YouTube Music con
+     descarga y reproducción en segundo plano. Eso también sale por API: no hay que ir a
+     Studio. La lista necesita tener imagen para poder marcarse.
+
+🔴 SIEMPRE SE SUBE EN PRIVADO. La fecha de estreno se pone después, cuando Vic lo mire y lo
+apruebe (`--programar "2026-12-20 09:00"`). Nada se hace público solo.
+
+Uso:
+  python3 tools/subir-episodio.py --episodio "DETRAS DEL CARTEL - CAP 01"
+  python3 tools/subir-episodio.py --episodio "…" --programar "2026-12-20 09:00"
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+
+BASE = Path('/Users/victormiascovsky/Library/Mobile Documents/com~apple~CloudDocs/'
+            'Personales/Detras del cartel')
+EPISODIOS = BASE / 'Episodios'
+MATERIAL = EPISODIOS / '_material'
+MINIATURAS = BASE / 'Miniaturas'
+TOKEN = Path(os.path.expanduser('~/.youtube-podcast-token.json'))
+
+LISTA = 'Detrás del Cartel'
+API = 'https://www.googleapis.com/youtube/v3'
+SUBIDA = 'https://www.googleapis.com/upload/youtube/v3'
+TROZO = 8 * 1024 * 1024          # 8 MB por pedazo
+
+
+# ------------------------------------------------------------------ permiso
+def acceso() -> str:
+    """El permiso vigente. Se renueva solo con el refresh_token; no se imprime nunca."""
+    if not TOKEN.exists():
+        raise SystemExit('❌ Falta autorizar la cuenta del podcast.\n'
+                         '   Corré una sola vez:  python3 tools/youtube-auth.py')
+    d = json.loads(TOKEN.read_text())
+    r = requests.post('https://oauth2.googleapis.com/token', timeout=30, data={
+        'client_id': d['client_id'], 'client_secret': d['client_secret'],
+        'refresh_token': d['refresh_token'], 'grant_type': 'refresh_token'})
+    t = r.json()
+    if 'access_token' not in t:
+        raise SystemExit(f'❌ El permiso no se pudo renovar ({t.get("error", "?")}). '
+                         'Volvé a correr tools/youtube-auth.py')
+    return t['access_token']
+
+
+def revisar(r, que: str):
+    if r.status_code >= 400:
+        try:
+            e = r.json()['error']
+            detalle = f"{e.get('code')} {e.get('message', '')[:300]}"
+        except Exception:
+            detalle = f'{r.status_code} {r.text[:200]}'
+        raise SystemExit(f'❌ {que}: {detalle}')
+    return r.json() if r.text else {}
+
+
+# ------------------------------------------------------------------- pasos
+def subir_video(h, video: Path, cuerpo: dict) -> str:
+    """Subida reanudable: se pide una sesión y se mandan pedazos."""
+    r = requests.post(f'{SUBIDA}/videos', timeout=60,
+                      params={'part': 'snippet,status', 'uploadType': 'resumable'},
+                      headers={**h, 'Content-Type': 'application/json; charset=UTF-8',
+                               'X-Upload-Content-Type': 'video/*',
+                               'X-Upload-Content-Length': str(video.stat().st_size)},
+                      data=json.dumps(cuerpo).encode())
+    if r.status_code >= 400:
+        revisar(r, 'abriendo la subida')
+    sesion = r.headers['Location']
+
+    total = video.stat().st_size
+    enviado = 0
+    with video.open('rb') as f:
+        while enviado < total:
+            pedazo = f.read(TROZO)
+            fin = enviado + len(pedazo) - 1
+            for intento in range(5):
+                rr = requests.put(sesion, data=pedazo, timeout=300, headers={
+                    'Content-Length': str(len(pedazo)),
+                    'Content-Range': f'bytes {enviado}-{fin}/{total}'})
+                if rr.status_code in (200, 201, 308):
+                    break
+                # 5xx: se reintenta con espera creciente, que es lo que pide la documentación.
+                if rr.status_code < 500:
+                    revisar(rr, 'subiendo el video')
+                time.sleep(2 ** intento)
+            else:
+                raise SystemExit('❌ La subida falló cinco veces seguidas. Probá de nuevo.')
+            enviado = fin + 1
+            print(f'   {enviado * 100 // total}% ({enviado // 1048576} de {total // 1048576} MB)',
+                  flush=True)
+            if rr.status_code in (200, 201):
+                return rr.json()['id']
+    raise SystemExit('❌ Se mandó todo el archivo y YouTube no devolvió el id del video')
+
+
+def poner_miniatura(h, video_id: str, imagen: Path):
+    with imagen.open('rb') as f:
+        r = requests.post(f'{SUBIDA}/thumbnails/set', timeout=120, params={'videoId': video_id},
+                          headers={**h, 'Content-Type': 'image/jpeg'}, data=f.read())
+    revisar(r, 'poniendo la miniatura')
+
+
+def poner_subtitulos(h, video_id: str, srt: Path):
+    meta = {'snippet': {'videoId': video_id, 'language': 'es', 'name': 'Español',
+                        'isDraft': False}}
+    limite = '===limite==='
+    cuerpo = (f'--{limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'
+              f'{json.dumps(meta)}\r\n--{limite}\r\nContent-Type: application/octet-stream\r\n\r\n'
+              ).encode() + srt.read_bytes() + f'\r\n--{limite}--\r\n'.encode()
+    r = requests.post(f'{SUBIDA}/captions', timeout=120, params={'part': 'snippet'},
+                      headers={**h, 'Content-Type': f'multipart/related; boundary={limite}'},
+                      data=cuerpo)
+    revisar(r, 'cargando los subtítulos')
+
+
+def lista_del_programa(h) -> str:
+    """La lista del podcast: se busca por nombre y, si no está, se crea."""
+    r = requests.get(f'{API}/playlists', timeout=30, headers=h,
+                     params={'part': 'id,snippet', 'mine': 'true', 'maxResults': 50})
+    for it in revisar(r, 'leyendo las listas').get('items', []):
+        if it['snippet']['title'].strip().lower() == LISTA.lower():
+            return it['id']
+    r = requests.post(f'{API}/playlists', timeout=30,
+                      headers={**h, 'Content-Type': 'application/json'},
+                      params={'part': 'snippet,status'},
+                      data=json.dumps({
+                          'snippet': {'title': LISTA, 'defaultLanguage': 'es',
+                                      'description': 'El lado B del mercado inmobiliario. '
+                                                     'Con Daniel Bryn y Víctor Miascovsky.'},
+                          'status': {'privacyStatus': 'public'}}).encode())
+    return revisar(r, 'creando la lista')['id']
+
+
+def marcar_como_podcast(h, lista_id: str):
+    """
+    Esto es lo que lo hace aparecer en YouTube Music, con descarga y reproducción en segundo
+    plano sin Premium. Sale por API: `status.podcastStatus = enabled`.
+    🔴 YouTube exige que la lista TENGA IMAGEN para poder marcarla. Si todavía no tiene
+    (lista recién creada, sin videos), no se puede: no es un error nuestro y se avisa.
+    """
+    r = requests.get(f'{API}/playlists', timeout=30, headers=h,
+                     params={'part': 'snippet,status', 'id': lista_id})
+    actual = revisar(r, 'leyendo la lista')['items'][0]
+    if actual.get('status', {}).get('podcastStatus') == 'enabled':
+        print('   la lista ya estaba marcada como podcast')
+        return
+    cuerpo = {'id': lista_id, 'snippet': {'title': actual['snippet']['title'],
+                                          'description': actual['snippet'].get('description', '')},
+              'status': {**actual.get('status', {}), 'podcastStatus': 'enabled'}}
+    r = requests.put(f'{API}/playlists', timeout=30, params={'part': 'snippet,status'},
+                     headers={**h, 'Content-Type': 'application/json'},
+                     data=json.dumps(cuerpo).encode())
+    if r.status_code >= 400:
+        print(f'   ⚠️  no se pudo marcar como podcast ({r.status_code}). Suele ser porque la '
+              f'lista todavía no tiene imagen; con el primer video ya la tiene. Reintentá.')
+        return
+    print('   lista marcada como podcast (entra en YouTube Music)')
+
+
+def agregar_a_lista(h, lista_id: str, video_id: str):
+    r = requests.post(f'{API}/playlistItems', timeout=30, params={'part': 'snippet'},
+                      headers={**h, 'Content-Type': 'application/json'},
+                      data=json.dumps({'snippet': {
+                          'playlistId': lista_id,
+                          'resourceId': {'kind': 'youtube#video', 'videoId': video_id}}}).encode())
+    revisar(r, 'agregando a la lista')
+
+
+# -------------------------------------------------------------------- main
+def main():
+    p = argparse.ArgumentParser(description='Sube un episodio a YouTube (siempre en privado)')
+    p.add_argument('--episodio', required=True)
+    p.add_argument('--programar', help='Fecha de estreno «AAAA-MM-DD HH:MM» (hora de Buenos Aires). '
+                                       'Sin esto queda privado sin fecha.')
+    args = p.parse_args()
+
+    carpeta = MATERIAL / args.episodio
+    datos = json.loads((carpeta / 'publicacion.json').read_text(encoding='utf8'))
+    yt = datos['plataformas']['youtube']['campos']
+    numero = datos['episodio']
+
+    video = next((v for v in sorted(EPISODIOS.iterdir())
+                  if v.suffix.lower() in ('.mp4', '.mov', '.m4v') and args.episodio in v.name), None)
+    if not video:
+        raise SystemExit(f'❌ No encuentro el video de {args.episodio} en {EPISODIOS}')
+    miniatura = MINIATURAS / f'MINIATURA_CAP{numero}.jpg'
+    srt = carpeta / 'subtitulos.srt'
+
+    estado = {'privacyStatus': 'private', 'selfDeclaredMadeForKids': False}
+    if args.programar:
+        # Se manda en UTC. Buenos Aires es UTC-3 todo el año (no hay horario de verano).
+        local = datetime.strptime(args.programar, '%Y-%m-%d %H:%M')
+        estado['publishAt'] = local.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z') \
+            if local.tzinfo else (local.replace(tzinfo=timezone.utc).isoformat()
+                                  .replace('+00:00', 'Z'))
+        estado['publishAt'] = re.sub(r'\.\d+', '', estado['publishAt'])
+
+    cuerpo = {
+        'snippet': {
+            'title': yt['titulo']['valor'][:100],
+            'description': yt['descripcion']['valor'][:5000],
+            'tags': yt['etiquetas']['valor'],
+            'categoryId': '22',                 # Gente y blogs: es la de los programas de charla
+            'defaultLanguage': 'es', 'defaultAudioLanguage': 'es',
+        },
+        'status': estado,
+    }
+
+    h = {'Authorization': f'Bearer {acceso()}'}
+    print(f'⬆️  Subiendo {video.name} ({video.stat().st_size // 1048576} MB). '
+          f'Va en privado{" , estreno " + args.programar if args.programar else ""}.')
+    video_id = subir_video(h, video, cuerpo)
+    print(f'✅ Video {video_id}')
+
+    if miniatura.exists():
+        poner_miniatura(h, video_id, miniatura)
+        print('   miniatura puesta')
+    else:
+        print(f'   ⚠️  sin miniatura: no existe {miniatura.name}')
+
+    if srt.exists():
+        poner_subtitulos(h, video_id, srt)
+        print('   subtítulos cargados')
+
+    lista_id = lista_del_programa(h)
+    agregar_a_lista(h, lista_id, video_id)
+    print(f'   agregado a la lista «{LISTA}»')
+    marcar_como_podcast(h, lista_id)
+
+    datos.setdefault('youtube', {}).update({
+        'video_id': video_id,
+        'url': f'https://youtu.be/{video_id}',
+        'subido': datetime.now().isoformat(timespec='seconds'),
+        'estreno': args.programar,
+        'estado': 'programado' if args.programar else 'privado',
+    })
+    (carpeta / 'publicacion.json').write_text(json.dumps(datos, ensure_ascii=False, indent=2),
+                                              encoding='utf8')
+    print(f'\n🔗 https://youtu.be/{video_id}  (privado: solo lo ves vos)')
+
+
+if __name__ == '__main__':
+    sys.exit(main())

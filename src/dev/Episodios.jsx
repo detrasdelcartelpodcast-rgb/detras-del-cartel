@@ -284,10 +284,30 @@ export default function Episodios() {
                       Borrador de publicación
                     </button>
 
-                    <a href="https://studio.youtube.com" target="_blank" rel="noopener noreferrer"
-                       className="text-xs font-bold px-3 py-1.5 rounded-lg bg-red-600/20 text-red-300 hover:bg-red-600/30 inline-flex items-center gap-1.5">
-                      <Upload size={13} /> Subir a YouTube
-                    </a>
+                    {/* 🔴 Sube DE VERDAD, por la API, y siempre en privado. Vic (10-12):
+                        «nada de Studio, todo interno, no me mandes a otro lado». */}
+                    {ep.youtube?.video_id ? (
+                      <a href={ep.youtube.url} target="_blank" rel="noopener noreferrer"
+                         className="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 inline-flex items-center gap-1.5">
+                        <Check size={13} /> {ep.youtube.estado === 'programado'
+                          ? `Programado ${ep.youtube.estreno}` : 'Subido · privado'}
+                      </a>
+                    ) : (
+                      <button onClick={() => correr('subir', ep)}
+                              disabled={!datos?.autorizado || !ep.pasos.miniatura || !ep.pasos.publicacion}
+                              title={!datos?.autorizado
+                                ? 'Falta autorizar la cuenta del podcast (una sola vez)'
+                                : 'Sube el video, la miniatura, los subtítulos y lo mete en la lista del podcast. Queda PRIVADO.'}
+                              className="text-xs font-bold px-3 py-1.5 rounded-lg bg-red-600/20 text-red-300 hover:bg-red-600/30 disabled:opacity-30 inline-flex items-center gap-1.5">
+                        <Upload size={13} /> Subir a YouTube (privado)
+                      </button>
+                    )}
+
+                    <button onClick={() => correr('fotogramas', ep)}
+                            title="Saca cuadros candidatos del video para recortar a los conductores. Hace falta en cada episodio nuevo."
+                            className="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700">
+                      Fotogramas
+                    </button>
                   </div>
 
                   {/* Lo que la herramienta dejó, para mirarlo acá. Clic = grande. */}
@@ -371,6 +391,28 @@ export default function Episodios() {
                               </span>
                               <span className="text-[11px] text-gray-500">{p.estado}</span>
                             </div>
+                            {/* Los pasos para esta plataforma, acá adentro: nada de buscar
+                                las instrucciones en otro lado (Vic, 10-12). */}
+                            {p.pasos?.length > 0 && (
+                              <div className="rounded-lg bg-gray-900/70 border border-gray-800 p-2.5 mb-1">
+                                <div className="text-[10px] font-mono uppercase tracking-wide text-gray-500 mb-1">
+                                  Cómo se publica acá
+                                </div>
+                                <ol className="text-[11px] text-gray-400 space-y-1 list-decimal list-inside">
+                                  {p.pasos.map((x, i) => <li key={i}>{x}</li>)}
+                                </ol>
+                                {Object.keys(p.enlaces || {}).length > 0 && (
+                                  <div className="flex gap-3 flex-wrap mt-2">
+                                    {Object.entries(p.enlaces).map(([rotulo, url]) => (
+                                      <a key={url} href={url} target="_blank" rel="noopener noreferrer"
+                                         className="text-[11px] text-amber-400 hover:underline">
+                                        {rotulo} ↗
+                                      </a>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            )}
                             {Object.entries(p.campos).map(([k, campo]) => (
                               <Campo key={k} nombre={k} campo={campo} />
                             ))}
@@ -403,6 +445,21 @@ export default function Episodios() {
               </div>
             )}
 
+            {datos && !datos.autorizado && (
+              <div className="flex items-start gap-2 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">
+                <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+                <div>
+                  <b>Falta autorizar la cuenta del podcast en YouTube.</b> Es una sola vez y son
+                  dos minutos: el login de Google no lo puede hacer un programa. En la terminal:
+                  <div className="font-mono text-[11px] text-amber-200/80 mt-1 select-all">
+                    python3 tools/youtube-auth.py
+                  </div>
+                  Elegí la cuenta del podcast, no la de InmoValue. Después el botón de subir
+                  se enciende solo.
+                </div>
+              </div>
+            )}
+
             <div className="text-[11px] text-gray-600 leading-relaxed pt-2 border-t border-gray-800 space-y-1.5">
               <p>
                 <b className="text-gray-500">El orden es 1 → 2 → 3.</b> «1 · Fondo» dibuja el fondo
@@ -413,9 +470,12 @@ export default function Episodios() {
                 clic en cualquiera.
               </p>
               <p>
-                🔴 Acá no se publica nada: se prepara el material. Subir a YouTube abre Studio
-                con la cuenta del podcast, y el video, la miniatura, los capítulos y el .srt se
-                cargan ahí. Todo lo que corre es local, 0 tokens.
+                <b className="text-gray-500">Subir a YouTube</b> sube de verdad, por la API
+                oficial: el video, la miniatura, los subtítulos, y lo mete en la lista del
+                programa marcada como podcast (eso es lo que lo hace entrar en YouTube Music).
+                🔴 <b>Siempre queda PRIVADO.</b> La fecha de estreno se pone después, cuando lo
+                mires. En Spotify se sube a mano, que no tiene API: la pestaña de Spotify tiene
+                todo listo para pegar. En Apple no se carga nada.
               </p>
             </div>
           </div>

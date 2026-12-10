@@ -111,15 +111,91 @@ def transcribir(video: pathlib.Path) -> pathlib.Path:
     )
     (salida / 'texto.txt').write_text(corregir(r['text'].strip()), encoding='utf-8')
     (salida / 'subtitulos.srt').write_text(
-        '\n'.join(
+        recortar_srt('\n'.join(
             f"{i}\n{hhmmss(t['start'], True)} --> {hhmmss(t['end'], True)}\n{t['text'].strip()}\n"
             for i, t in enumerate(tramos, 1)
-        ),
+        )),
         encoding='utf-8',
     )
 
     print(f'    listo: {len(tramos)} tramos → {salida}', flush=True)
     return salida
+
+
+# 🔴 SUBTÍTULOS CORTOS. Whisper entrega frases enteras —una llegaba a 310 caracteres— y yo
+# las ponía tal cual: en pantalla salían tres y cuatro renglones que tapan los textos del
+# propio video (Vic, 10-12-2026, mirando el reproductor de la web). El estándar de
+# subtitulado son 1 o 2 renglones de unos 42 caracteres: eso es lo que se alcanza a leer
+# mientras la persona habla.
+ANCHO_RENGLON = 42
+MAXIMO_POR_CARTEL = ANCHO_RENGLON * 2
+
+
+def partir(texto: str, tope: int) -> list[str]:
+    """Parte en trozos de como mucho `tope` caracteres, cortando entre palabras."""
+    if len(texto) <= tope:
+        return [texto]
+    trozos, actual = [], ''
+    for palabra in texto.split():
+        if actual and len(actual) + 1 + len(palabra) > tope:
+            trozos.append(actual)
+            actual = palabra
+        else:
+            actual = f'{actual} {palabra}'.strip()
+    if actual:
+        trozos.append(actual)
+    return trozos
+
+
+def dos_renglones(texto: str) -> str:
+    """Un cartel de 1 o 2 renglones. El corte busca el medio, no el final."""
+    if len(texto) <= ANCHO_RENGLON:
+        return texto
+    palabras, mitad, largo = texto.split(), [], 0
+    objetivo = len(texto) / 2
+    for i, w in enumerate(palabras):
+        largo += len(w) + 1
+        if largo >= objetivo:
+            mitad = [' '.join(palabras[:i + 1]), ' '.join(palabras[i + 1:])]
+            break
+    return '\n'.join(x for x in mitad if x) if mitad else texto
+
+
+def recortar_srt(contenido: str) -> str:
+    """
+    Vuelve a cortar un .srt ya hecho: los carteles largos se parten en varios, repartiendo
+    el tiempo en proporción a lo que ocupa cada trozo. No hace falta volver a transcribir.
+    """
+    def a_segundos(marca):
+        h, m, resto = marca.split(':')
+        s, ms = resto.split(',')
+        return int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000
+
+    def a_marca(seg):
+        h, resto = divmod(seg, 3600)
+        m, s = divmod(resto, 60)
+        return f'{int(h):02d}:{int(m):02d}:{int(s):02d},{int(round((s % 1) * 1000)):03d}'
+
+    salida, n = [], 1
+    for bloque in contenido.strip().split('\n\n'):
+        # 🔴 Tolerante a carteles vacíos: Whisper deja alguno sin texto y eso mete una línea
+        # en blanco de más que parte el archivo en un lugar equivocado.
+        partes = bloque.strip().split('\n', 2)
+        if len(partes) < 3 or '-->' not in partes[1]:
+            continue
+        if not partes[2].strip():
+            continue
+        desde, hasta = [a_segundos(x.strip()) for x in partes[1].split('-->')]
+        texto = ' '.join(partes[2].split())
+        trozos = partir(texto, MAXIMO_POR_CARTEL)
+        total = sum(len(x) for x in trozos) or 1
+        inicio = desde
+        for trozo in trozos:
+            duracion = (hasta - desde) * len(trozo) / total
+            fin = min(hasta, inicio + duracion)
+            salida.append(f'{n}\n{a_marca(inicio)} --> {a_marca(fin)}\n{dos_renglones(trozo)}\n')
+            inicio, n = fin, n + 1
+    return '\n'.join(salida)
 
 
 def corregir_lo_ya_hecho() -> None:
@@ -138,6 +214,8 @@ def corregir_lo_ya_hecho() -> None:
                 continue
             antes = f.read_text(encoding='utf-8')
             despues = corregir(antes)
+            if archivo == 'subtitulos.srt':
+                despues = recortar_srt(despues)
             if antes != despues:
                 cambios = sum(1 for a, b in zip(antes.split('\n'), despues.split('\n')) if a != b)
                 f.write_text(despues, encoding='utf-8')

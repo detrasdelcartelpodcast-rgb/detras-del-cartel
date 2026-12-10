@@ -292,6 +292,9 @@ def main():
     p.add_argument('--episodio', required=True)
     p.add_argument('--programar', help='Fecha de estreno «AAAA-MM-DD HH:MM» (hora de Buenos Aires). '
                                        'Sin esto queda privado sin fecha.')
+    p.add_argument('--visibilidad', choices=['private', 'unlisted', 'public'],
+                   help='Cambia sólo la visibilidad del video ya subido. «public» lo hace '
+                        'público YA; «private» lo vuelve a esconder. No toca nada más.')
     p.add_argument('--solo-textos', action='store_true',
                    help='El video ya está subido: sólo corrige título, descripción, capítulos '
                         'y etiquetas. No toca el archivo ni la miniatura.')
@@ -335,6 +338,29 @@ def main():
     }
 
     h = {'Authorization': f'Bearer {acceso()}'}
+
+    if args.visibilidad:
+        # Para la prueba de punta a punta: la web sólo muestra los episodios PÚBLICOS, así que
+        # la única forma de comprobar que el circuito llega hasta la landing es hacerlo público
+        # un rato. Y volver a esconderlo es este mismo comando con «private».
+        video_id = (datos.get('youtube') or {}).get('video_id')
+        if not video_id:
+            raise SystemExit('❌ Ese episodio todavía no se subió.')
+        actual = revisar(requests.get(f'{API}/videos', headers=h, timeout=30,
+                                      params={'part': 'status', 'id': video_id}),
+                         'leyendo el video')['items'][0]
+        estado_nuevo = {**actual['status'], 'privacyStatus': args.visibilidad}
+        estado_nuevo.pop('publishAt', None)          # no se puede tener fecha y público a la vez
+        revisar(requests.put(f'{API}/videos', timeout=60, params={'part': 'status'},
+                             headers={**h, 'Content-Type': 'application/json'},
+                             data=json.dumps({'id': video_id, 'status': estado_nuevo}).encode()),
+                'cambiando la visibilidad')
+        anotar(carpeta, {'estado': args.visibilidad, 'estreno': None})
+        print(f'✅ {video_id} ahora es {args.visibilidad.upper()}')
+        if args.visibilidad == 'public':
+            print('   🔴 Acordate de volverlo a privado si era una prueba: '
+                  '--visibilidad private')
+        return
 
     if args.solo_textos:
         # Los textos se corrigen cuantas veces haga falta sin volver a mandar el archivo: el

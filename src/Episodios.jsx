@@ -115,7 +115,13 @@ export function UltimoEpisodio({ estado, episodios, activo, canalUrl }) {
         <iframe
           key={activo.id}
           className="w-full h-full"
-          src={`https://www.youtube-nocookie.com/embed/${activo.id}?rel=0`}
+          /* 🔴 `cc_load_policy=0`: los subtítulos NO se encienden solos acá (Vic, 10-12-2026:
+             *"tapan los títulos del video y tienen tres renglones"*). El episodio ya trae sus
+             propios textos en pantalla, y en un reproductor chico los subtítulos se le montan
+             encima. En YouTube la pista sigue estando: el que los quiere, los prende.
+             ⚠️ No es una garantía: a quien tenga activado «mostrar subtítulos siempre» en su
+             cuenta de YouTube le van a aparecer igual. Eso manda sobre el parámetro. */
+          src={`https://www.youtube-nocookie.com/embed/${activo.id}?rel=0&cc_load_policy=0`}
           title={`Reproductor: ${titulo}`}
           loading="lazy"
           allow="encrypted-media; picture-in-picture; fullscreen"

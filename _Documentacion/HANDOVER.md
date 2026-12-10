@@ -1,3 +1,52 @@
+## 🎬 10-12-2026 (tarde) — PANTALLA DE EPISODIOS, MINIATURAS POR CÓDIGO Y LA ZONA SEGURA DEL REPRODUCTOR
+
+Trabajo hecho de forma autónoma, con Vic fuera. Detalle completo en `MODULO_EPISODIOS.md` §9 y §10.
+
+### 🔴 Lo más importante que se descubrió: el centro de la miniatura va VACÍO
+Se midió sobre el **reproductor embebido real** (WebKit, iPhone 15 Pro, sirviéndole nuestra
+miniatura como póster con Playwright): **el botón de play cae siempre en el centro exacto
+(x 40-60 % · y 37-63 %) y ocupa el 20 % × 26 % de la imagen en el celular.** No se puede mover.
+Arriba está el título del video (0-22 %) y abajo el rótulo «Mirar en YouTube» (78-100 %).
+
+Con el texto centrado, **el botón tapaba el «95%» entero** y quedaba «no se vende» suelto, sin
+número. Por eso el texto va en el **tercio izquierdo** y los conductores a la derecha.
+Los calcos del reproductor quedaron en `Miniaturas/_fuentes/CALCO_REPRODUCTOR_*.png`.
+
+### Lo que se construyó
+| Qué | Dónde |
+|---|---|
+| **Pantalla de Episodios** (barra flotante de localhost → 🎬) | `src/dev/Episodios.jsx` + `app/api/episodios-local/[accion]/route.js` |
+| **Fondo de miniatura por código** (sin IA ni cuota) | `tools/fondo-miniatura.py` |
+| **Prueba en 8 lugares reales** | `tools/prueba-miniatura.py` |
+| **Capítulos cruzando escaleta y transcripción** | `tools/publicacion-episodio.py` |
+
+Candados de la API: los mismos del botón de publicar (404 en producción, token en memoria, sólo
+nombres de casa) **más una lista blanca de programas**: del navegador sólo viaja QUÉ episodio y
+QUÉ acción, nunca un comando. **Sin tope de cantidad de episodios.**
+
+### Lo que quedó hecho con eso
+- Los **tres capítulos transcritos** (02 y 03 se hicieron desde la pantalla nueva).
+- Los **tres `publicacion.json`** con capítulos en minutos reales.
+- **Miniaturas del CAP 01 y del CAP 03**, probadas en los 8 lugares. La del **CAP 02 tiene dos
+  opciones para que elija Vic** (ese capítulo no tiene ningún número de titular).
+
+### 🔴 Dos cosas que hay que saber
+1. **La IA nunca dibuja a las personas.** Se probaron tres miniaturas enteras de Nano Banana y en
+   las tres las caras estaban regeneradas (a Daniel le cambia anteojos, barba y óvalo). La IA
+   hace fondo y texto; las personas salen recortadas del video. Ahora ni siquiera el fondo
+   necesita IA: lo hace `fondo-miniatura.py`.
+2. **El emblema NO va en la miniatura.** Medido: a 33 px es una mancha y ni a 67 px se lee. Va en
+   el avatar del canal, la carátula cuadrada y el banner. Lo que identifica la serie en la
+   miniatura es el `DETRÁS DEL CARTEL · EP 0X` en tipografía, que sí se lee en el celular.
+
+### Lo que falta y es de Vic
+- Elegir la opción del CAP 02 y aprobar las tres miniaturas.
+- Redactar los nombres de los capítulos (hoy son los de producción).
+- **Autorizar la cuenta del podcast en YouTube** con permiso de subida: hoy el botón abre Studio
+  y se carga a mano. El login no lo puede hacer un programa.
+
+---
+
 ## 🎙️ 10-12-2026 — EPISODIOS: cómo se publican, y la miniatura del CAP 01
 
 **El detalle completo está en `MODULO_EPISODIOS.md`.** Acá solo lo que hay que saber al entrar.

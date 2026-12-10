@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
-import { readdir, readFile, stat, writeFile, mkdir } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 
 /* ==========================================================================
@@ -162,6 +162,7 @@ const PROGRAMAS = {
     '--salida', path.join(FUENTES, `FONDO_EP${ep.numero}.png`),
   ],
   probar: (ep) => [path.join(RAIZ, 'tools/prueba-miniatura.py'), '--miniatura', ep.rutas.miniatura],
+  publicacion: (ep) => [path.join(RAIZ, 'tools/publicacion-episodio.py'), '--episodio', ep.nombre],
 }
 
 function lanzar(accion, ep, opciones) {
@@ -185,66 +186,6 @@ function lanzar(accion, ep, opciones) {
   })
   hijo.on('error', (e) => { tarea.estado = 'error'; tarea.lineas.push(e.message) })
   return tarea
-}
-
-/* ------------------------------------------------- borrador de publicación
-
-   Arma título, descripción y capítulos SIN inventar nada: los capítulos salen de los
-   minutos reales de la transcripción, agrupando los tramos en bloques. Es un borrador
-   para corregir, no un texto final: lo que se publica lo aprueba Vic. */
-
-async function borradorPublicacion(ep) {
-  const transcripcion = await readFile(path.join(ep.rutas.carpeta, 'transcripcion.txt'), 'utf8')
-  const tramos = [...transcripcion.matchAll(/\[?(\d{1,2}):(\d{2})(?::(\d{2}))?\]?\s*(.+)/g)]
-    .map((m) => ({
-      seg: m[3] ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3])
-                : Number(m[1]) * 60 + Number(m[2]),
-      texto: m[4].trim(),
-    }))
-    .filter((t) => t.texto.length > 3)
-
-  // Un capítulo cada ~4 minutos, cortando en el tramo más cercano. YouTube pide que el
-  // primero empiece en 0:00 y que haya al menos tres.
-  const PASO = 240
-  const capitulos = []
-  let proximo = 0
-  for (const t of tramos) {
-    if (t.seg >= proximo) {
-      capitulos.push({ seg: capitulos.length === 0 ? 0 : t.seg, titulo: t.texto.slice(0, 70) })
-      proximo = t.seg + PASO
-    }
-  }
-
-  const hhmmss = (s) => {
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), g = s % 60
-    return h ? `${h}:${String(m).padStart(2, '0')}:${String(g).padStart(2, '0')}`
-             : `${m}:${String(g).padStart(2, '0')}`
-  }
-
-  const datos = {
-    episodio: ep.numero,
-    titulo: `#${Number(ep.numero)} · ${'(poner el título)'} | Detrás del Cartel`,
-    descripcion: [
-      '(dos o tres líneas sobre el episodio: lo primero que se lee en YouTube y lo que citan los buscadores)',
-      '',
-      'Detrás del Cartel — el lado B del mercado inmobiliario.',
-      'Con Daniel Bryn y Víctor Miascovsky.',
-      '',
-      'Escuchalo también en Spotify y en Apple Podcasts.',
-      'https://detrasdelcartel.com',
-      '',
-      'CAPÍTULOS',
-    ].join('\n'),
-    capitulos: capitulos.map((c) => ({ tiempo: hhmmss(c.seg), titulo: c.titulo })),
-    etiquetas: ['podcast inmobiliario', 'mercado inmobiliario', 'Buenos Aires', 'vender propiedad',
-                'CABA', 'zona norte', 'Detrás del Cartel'],
-    revisado: false,
-    generado: new Date().toISOString(),
-    aviso: 'BORRADOR automático. Los títulos de los capítulos son el texto que se dijo en ese minuto: hay que redactarlos. Nada se publica sin el OK de Vic.',
-  }
-  await mkdir(ep.rutas.carpeta, { recursive: true })
-  await writeFile(ep.rutas.publicacion, JSON.stringify(datos, null, 2))
-  return datos
 }
 
 /* --------------------------------------------------------------------- rutas */
@@ -284,15 +225,8 @@ export async function POST(request, { params }) {
   const ep = episodios.find((e) => e.nombre === cuerpo.episodio)
   if (!ep) return json({ ok: false, error: 'ese episodio no está en la carpeta' }, 400)
 
-  if (accion === 'publicacion') {
-    if (!ep.pasos.transcripcion) {
-      return json({ ok: false, error: 'primero hay que transcribir: los capítulos salen de los minutos reales' }, 400)
-    }
-    try {
-      return json({ ok: true, datos: await borradorPublicacion(ep) })
-    } catch (e) {
-      return json({ ok: false, error: e.message }, 500)
-    }
+  if (accion === 'publicacion' && !ep.pasos.transcripcion) {
+    return json({ ok: false, error: 'primero hay que transcribir: los minutos de los capítulos salen de la transcripción' }, 400)
   }
 
   if (!PROGRAMAS[accion]) return noExiste()

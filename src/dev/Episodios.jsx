@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Clapperboard, X, Check, Loader2, AlertTriangle, FileText, Image as ImageIcon,
-  ListOrdered, RefreshCw, Youtube,
+  ListOrdered, RefreshCw, Upload,
 } from 'lucide-react';
 
 /* ==========================================================================
@@ -192,7 +192,7 @@ export default function Episodios() {
 
                     <a href="https://studio.youtube.com" target="_blank" rel="noopener noreferrer"
                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-red-600/20 text-red-300 hover:bg-red-600/30 inline-flex items-center gap-1.5">
-                      <Youtube size={13} /> Subir a YouTube
+                      <Upload size={13} /> Subir a YouTube
                     </a>
                   </div>
 

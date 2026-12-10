@@ -194,19 +194,88 @@ El motivo: quien llega y encuentra un solo episodio no vuelve; con tres puede en
 
 ## 8. Pendientes
 
-- [ ] Transcribir CAP 02 y CAP 03.
-- [ ] Capítulos y descripciones de los tres, cruzando escaleta y transcripción.
-- [ ] Verificar contra la transcripción el porcentaje del hook del CAP 01 (la escaleta dice 4% / 96%).
+- [x] **Transcritos los tres capítulos** (10-12, desde la pantalla nueva). CAP 02: 19:26 · CAP 03: 24:02.
+- [x] **Capítulos y descripciones de los tres**: `tools/publicacion-episodio.py` cruza escaleta y
+      transcripción (§9). Los `publicacion.json` están en `_material/<CAPÍTULO>/`.
+      **Falta redactarlos**: los nombres son de producción («Buzón: Caso 1»).
+- [x] **Porcentaje del hook del CAP 01, verificado contra la transcripción.** 🔴 **El video se
+      contradice a sí mismo**: en [00:02] dice *"Solo se vende cada mes el 4% de las propiedades
+      en la Ciudad de Buenos Aires. El 95% restante no se va a vender este mes"*. Si se vende el
+      4%, el resto es el 96%, no el 95%. La escaleta dice 4% / 96%; al grabar salió 4% / 95%.
+      **Lo detectó Vic el 10-12.** Como el video no se vuelve a editar, la miniatura dice **95%**,
+      que es lo que se escucha. Si alguna vez se rehace el hook, va 96%.
 - [ ] Parametrizar el canal en `publicar_youtube.py` + crear el perfil de Chrome del podcast (paso de Vic: el login).
 - [x] **Miniatura del CAP 01** — hecha el 10-12 (`Miniaturas/MINIATURA_CAP01.jpg`), **a la espera
       del OK de Vic**. Procedimiento y herramienta cerrados (§10).
-- [ ] Miniaturas del CAP 02 y CAP 03: pedir a Stitch el diseño con el texto de cada uno y correr
-      `tools/miniatura-episodio.py`. **Subir 2 o 3 versiones y dejar que YouTube las pruebe en A/B.**
+- [x] **Miniatura del CAP 03**: `70%` / «vende para comprar» — el dato está dicho textual en
+      [00:00] de la transcripción. Pasó la batería.
+- [ ] **Miniatura del CAP 02: elegir entre dos opciones** (en `_trabajo/CAP02/`, las dos ya
+      armadas y probadas). El capítulo **no tiene ningún número de titular**, así que:
+      **A)** `2 AÑOS` / «y nadie habla» — de [00:20]: *"la casa pasa en dos años y se viene
+      cayendo a pedazos"*. **B)** `NADIE` / «quiere decirlo primero» — de [00:00]: *"nadie quiere
+      ser el primero en decir, tenemos que vender la casa de los viejos"*. **Decide Vic.**
+- [ ] **Subir 2 o 3 versiones de cada una y dejar que YouTube las pruebe en A/B.**
 - [ ] **Investigación SEO/AEO/GEO** (pedida por Vic el 10-12): qué conviene generar para que el
       podcast sea encontrable y citado por buscadores con IA. 15 fuentes oficiales ya verificadas
       (las de la sección 6); **falta todo lo de AEO/GEO**, que no se pudo verificar.
 - [ ] Decidir si los subtítulos van también quemados.
-- [ ] **El menú dentro de la app** que haga todo esto sin depender de un chat (ver abajo).
+- [x] **El menú dentro de la app** — construido y probado el 10-12 (§9).
+- [ ] **Autorizar la cuenta del podcast en YouTube** con permiso de subida, para que el botón
+      suba solo en vez de abrir Studio. **Paso de Vic: el login no lo puede hacer un programa.**
+
+---
+
+## 9. El menú de la app — CONSTRUIDO el 10-12-2026
+
+Pedido de Vic (10-12): *"cómo vamos a automatizar esto adentro de la aplicación… porque mañana se
+cierra este chat y pierdo todo el conocimiento"*.
+
+**Dónde está:** barra flotante de `localhost:5173` → botón de la claqueta 🎬.
+`src/dev/Episodios.jsx` + `app/api/episodios-local/[accion]/route.js`.
+Va **solo en desarrollo**, con los mismos candados que el botón de publicar (404 en producción,
+token en memoria, sólo nombres de casa, y 🔴 **lista blanca de programas**: del navegador sólo
+viaja QUÉ episodio y QUÉ acción, nunca un comando).
+
+**🔴 Sin tope de cantidad** (Vic, 10-12: *"no definí una cantidad, así que debería ser
+ilimitada"*): se lee la carpeta de iCloud; si mañana hay 40 capítulos, salen 40.
+
+### Qué muestra y qué hace
+Por cada capítulo: peso, duración real, y cinco semáforos — transcripción · subtítulos ·
+miniatura · probada · publicación — más si ya está en el canal (cruza el feed de YouTube).
+
+| Botón | Qué corre | Cuánto tarda |
+|---|---|---|
+| **Transcribir** | `tools/transcribir-episodio.py` (mlx-whisper local) | minutos; la pantalla muestra el avance |
+| **Fondo** (con el dato y la frase) | `tools/fondo-miniatura.py` | instantáneo |
+| **Miniatura** | `tools/miniatura-episodio.py` | ~20 s (recorta a los dos con RVM) |
+| **Probar en todas** | `tools/prueba-miniatura.py` | instantáneo |
+| **Borrador de publicación** | `tools/publicacion-episodio.py` | instantáneo |
+| **Subir a YouTube** | abre YouTube Studio | a mano |
+
+Todo local, **0 tokens**. Corre con el intérprete de la caja (`.venv/bin/python`), que es el
+único que tiene torch + MPS y mlx-whisper.
+
+### 🔴 De dónde salen los capítulos (y por qué no se inventan)
+`publicacion-episodio.py` cruza **dos fuentes reales**:
+- Los **bloques y sus nombres**, de la ESCALETA (`Grabacion/Escaleta final 16-10.xlsx`, hoja
+  «Escaleta Cap NN v2»): es el guion del rodaje.
+- Los **minutos**, de la TRANSCRIPCIÓN. **La escaleta es lo planificado y siempre se corre:**
+  el CAP 01 estaba pensado en 20:30 y duró 22:38. Cada bloque se ancla buscando en la
+  transcripción la frase que la escaleta tiene entre comillas angulares; si no aparece, regla
+  de tres sobre la duración real. El JSON guarda **cómo se ancló cada uno**, para saber de
+  cuál fiarse.
+
+Comprobado en el CAP 01: «Buzón: Caso 2» ancló en 14:34, que es exactamente donde se lee
+*"Tengo mi departamento publicado hace dos meses en 120.000 dólares"*.
+
+Es un **borrador**: los nombres son de producción («Buzón: Caso 1») y hay que redactarlos para
+el oyente. **Nada se publica sin el OK de Vic.**
+
+### Lo que falta para que el botón de YouTube suba solo
+Hoy abre Studio y se carga a mano. Para que suba el programa hace falta **autorizar la cuenta
+del podcast** con el permiso `youtube.upload` (hay un `youtube-auth-setup` en la caja, pero está
+autorizado contra la cuenta de Inmovalue, no contra la del podcast). **Es un paso de Vic**: el
+login no lo puede hacer un programa.
 
 ---
 
@@ -395,23 +464,3 @@ teléfono, el video rota solo: es el comportamiento nativo del reproductor.
 Lo que **no se puede evitar**: el botón "Ver en YouTube" dentro del reproductor. YouTube lo exige
 en todos los videos incrustados y no hay forma de sacarlo. Sí está puesto `rel=0`, que limita los
 videos sugeridos al final.
-
-## 9. El menú de la app (lo que falta construir)
-
-Pedido de Vic (10-12): *"cómo vamos a automatizar esto adentro de la aplicación… porque mañana se
-cierra este chat y pierdo todo el conocimiento"*.
-
-Va **solo en `localhost:5173`**, como el botón de publicar: mismo patrón, no viaja a producción.
-Se descartaron dos alternativas antes de llegar acá:
-
-| Alternativa | Por qué no |
-|---|---|
-| Multi-cuenta en **Estrategia** (4700) | 159 archivos, 85 atados a Inmovalue, y arrastra a contenido y Zernio. Además el podcast **no usa su maquinaria**: balance, modelo semanal y rotación de barrios no aplican a episodios que van siempre a los mismos dos destinos |
-| Multi-cuenta en el **Estudio** | La estructura existe (`Estudio/cuentas/` ya tiene `inmovalue` y `cuenta2`), pero 39 archivos tienen la ruta clavada. **No hace falta**: estos episodios ya están editados |
-
-Etapas, de menor a mayor:
-1. Lista de episodios con su estado (lee la carpeta y el canal; **sin tope de cantidad**, que no se
-   dimensione para un número fijo).
-2. Botón "Transcribir" (ya existe la herramienta).
-3. Capítulos y descripciones a partir de escaleta + transcripción.
-4. Botón "Subir a YouTube" con el canal del podcast y la fecha de estreno.

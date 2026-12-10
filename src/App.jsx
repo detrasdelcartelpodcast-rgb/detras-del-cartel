@@ -97,7 +97,10 @@ export const siteConfig = {
       name: "Apple Podcasts",
       tipo: "escuchar",
       badge: "ESCUCHALO",
-      url: "", // pegar acá el enlace del podcast en Apple Podcasts cuando exista
+      // ✅ 10-12-2026: alta aprobada el mismo día. Va la URL SIN país: Apple redirige a cada
+      // visitante a su tienda. Con /ar/ o /us/ fijo, el de afuera ve una tienda que no es la
+      // suya. Verificado: la página responde y muestra el programa.
+      url: "https://podcasts.apple.com/podcast/id6845735157",
     },
     {
       id: "instagram",

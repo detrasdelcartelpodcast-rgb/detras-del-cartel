@@ -1,3 +1,56 @@
+## 🚀 10-12-2026 — EL CAPÍTULO 1 ESTÁ PUBLICADO. CIRCUITO COMPLETO Y PROBADO
+
+**Si retomás acá y no sabés nada: leé `MODULO_EPISODIOS.md` §7.** Es el procedimiento entero,
+paso por paso, escrito después de hacerlo de verdad. Lo de abajo son sólo las conclusiones.
+
+### Dónde está publicado
+| | |
+|---|---|
+| YouTube | https://youtu.be/6RlbgN5UPXs · público, HD, con miniatura, 8 capítulos y subtítulos |
+| Spotify | https://open.spotify.com/show/1ksoLOg5L9V1VlKSNnZz2b · con VIDEO, portada propia e índice |
+| La web | muestra el episodio solo; los botones de YouTube y Spotify encendidos |
+| Apple | ⏳ **pendiente**: falta pegar el feed RSS en Connect. Del 24-12 al 1-1 demora |
+
+### 🔴 Las ocho cosas que aprendimos a los golpes (todas ya en código)
+1. **Manda el audio, no la escaleta.** La escaleta decía 96 %, el video dice 95 %; decía 15 %,
+   dicen 10 %. Todo número y nombre se cruza contra la transcripción antes de publicar.
+2. **Nada a medio escribir sale**: hay un freno que corta la subida si encuentra «[BORRADOR»
+   o paréntesis sin completar. Subió una vez así y lo vio Vic, no un control.
+3. **Las miniaturas propias piden el canal verificado por teléfono.** Sin eso, 403.
+4. **Un paso secundario que falla no puede tirar abajo 2,4 GB**: el id del video se guarda
+   apenas termina la subida. Si no, el próximo clic sube un duplicado.
+5. **El 1080p de YouTube tarda.** Se borró un video de 2,4 GB creyendo que había subido mal.
+   `tools/estado-episodio.py` lo dice en vez de adivinar.
+6. **En Spotify va el VIDEO, no el audio**: lo entrega como video ahí y como audio por RSS al
+   resto. Y usa DOS imágenes, cuadrada y 16:9.
+7. **Los minutos SÍ van en la descripción de Spotify.** Lo avisa su propia pantalla.
+8. **Los subtítulos van ARRIBA del cuadro** (WebVTT `line:0%`): abajo tapan los rótulos con
+   los nombres. No está documentado por YouTube; se probó y funciona.
+
+### Lo que NO sale por API, y por qué
+- **Marcar la lista de YouTube como podcast.** Devuelve «Precondition check failed» sin decir
+  cuál; se probó con la lista pública, con imagen y con el episodio público. Se hace con un
+  clic en Studio, una vez.
+- **Publicar en Spotify.** No existe API pública. Por eso la app deja todo listo para pegar.
+
+### Cuentas e infraestructura
+- **Google Cloud propio del podcast** (`detras-del-cartel`), app OAuth «Detras del Cartel» **en
+  producción** — en «Prueba» el permiso vence a los 7 días. Detalle y trampas en
+  `PLATAFORMAS.md`. 🔴 No borrar el dominio de Supabase de los dominios autorizados: ahí vuelve
+  el login de `/consultas`.
+- Credenciales en el home con permisos 600: `~/.detrasdelcartel-oauth-client.json` y
+  `~/.youtube-podcast-token.json`. Nunca en el repo, nunca impresas.
+
+### Pendiente para el capítulo 2
+1. Elegir la miniatura: `2 AÑOS / y nadie habla` u `NADIE / quiere decirlo primero`
+   (en `Miniaturas/_trabajo/CAP02/`).
+2. Aprobar los títulos propuestos del 2 y el 3.
+3. Los textos del 2 y el 3 (resumen y respuestas) en sus `ajustes.json`.
+4. CAP 03, minuto 4:32: la transcripción dice «Parecía Cambosa» y nadie sabe qué palabra es.
+5. El alta en Apple, que es lo único con fecha.
+
+---
+
 ## 👁️ 10-12-2026 (tarde, después de que Vic probara el panel) — LAS MINIATURAS SE VEN EN LA APP
 
 Vic apretó «Miniatura», se generaron **dos archivos** y la pantalla no mostraba ninguno:

@@ -179,16 +179,102 @@ citen). Ver sección 8.
 
 ---
 
-## 7. Cómo se publican los tres primeros
+## 7. 🔴 CÓMO SE PUBLICA UN EPISODIO — procedimiento completo
 
-**Decisión ya tomada** (`RUNBOOK.md`): *"tener 2-3 episodios (o un tráiler)"* antes de lanzar.
-El motivo: quien llega y encuentra un solo episodio no vuelve; con tres puede engancharse.
+Probado de punta a punta con el CAP 01 el 10-12-2026. **Seguir en este orden.** Lo que figura
+como «la app» es la pantalla 🎬 Episodios de `localhost:5173` (barra flotante, botón claqueta).
 
-- Se suben **los tres juntos**, con todo cargado y **programados** para el día del estreno.
-  YouTube y Spotify permiten fijar fecha y hora: quedan privados y se hacen públicos solos.
-- **Del cuarto en adelante, cada 15 días** (el ritmo quincenal previsto).
-- 🔴 **La landing solo muestra los episodios públicos.** Mientras estén programados no aparecen en
-  la web, y el día del estreno aparecen solos (la web lee el canal cada ~5 min).
+### Antes de empezar, una sola vez en la vida
+- **Autorizar YouTube:** `python3 tools/youtube-auth.py` con la cuenta del podcast. Ya hecho.
+- **Canal verificado por teléfono** en `youtube.com/verify`. Sin eso YouTube rechaza las
+  miniaturas propias con un 403. Ya hecho.
+- **La lista del programa marcada como podcast:** Studio → Contenido → Playlists → «Detrás del
+  Cartel» → Configurar como podcast. Es lo único del circuito que NO sale por API.
+
+### Paso 1 — El material (todo en la app)
+| Botón | Qué hace | Hace falta antes |
+|---|---|---|
+| **Transcribir** | mlx-whisper local → `transcripcion.txt`, `subtitulos.srt` y `subtitulos.vtt` | el .mp4 en `Episodios/` |
+| **Fotogramas** | saca los cuadros candidatos del video | — |
+| **1 · Fondo** | el fondo con el dato y la frase, por código | el dato y la frase |
+| **2 · Miniatura** | 1280×720 para YouTube + hoja de control | el fondo y los fotogramas |
+| **Portada cuadrada** | 3000×3000 para Spotify y Apple | lo mismo |
+| **3 · Probar en todas** | la miniatura en los 8 lugares reales | la miniatura |
+| **Borrador de publicación** | título, descripción y capítulos cruzando escaleta y transcripción | la transcripción |
+
+🔴 **Los fotogramas son por episodio.** Las caras del CAP 01 no sirven para el CAP 04: cambia
+la ropa, la luz y la posición.
+
+### Paso 2 — Revisar los textos (esto es lo que más tiempo lleva)
+En `_material/<CAPÍTULO>/ajustes.json`. **Lo que se escribe ahí manda sobre la escaleta**, que
+es lo planificado y no siempre es lo que se dijo:
+
+```json
+{
+  "titulo":    "El 95% no se vende: la decisión del precio | Detrás del Cartel #1",
+  "resumen":   "Las dos o tres líneas de arriba. Es lo primero que se lee.",
+  "capitulos": { "Buzón: Caso 1": "Consulta: exclusiva por 4 meses, dos visitas" },
+  "minutos":   { "Caso Eje: Precio": "03:19" },
+  "respuestas": { "<la pregunta textual>": "Lo que efectivamente contestaron" }
+}
+```
+
+**Las tres reglas que costaron caro:**
+1. **MANDA EL AUDIO, no la escaleta.** La escaleta del CAP 01 decía 96 % y en el video se dice
+   95 %; decía «salir 15 % arriba» y dicen 10 %; nunca dicen «90 días». Todo nombre o número
+   se cruza contra `transcripcion.txt` antes de publicarlo.
+2. **Los minutos marcados «regla de tres» son aproximados.** Verificarlos a mano y escribirlos
+   en `minutos`. Un capítulo 30 segundos corrido manda al que hace clic a otra cosa.
+3. **Nada a medio escribir sale.** `subir-episodio.py` FRENA si encuentra «[BORRADOR», texto
+   entre paréntesis sin completar o «PENDIENTE». No es opcional ni se puede saltear.
+
+Después de editar `ajustes.json`, volver a apretar **Borrador de publicación**.
+
+### Paso 3 — YouTube (automático)
+Botón **«Subir a YouTube (privado)»**. Sube el video en pedazos de 8 MB, le pone la miniatura,
+carga el `.vtt` (subtítulos ARRIBA del cuadro, fuera de los rótulos con los nombres) y lo mete
+en la lista del programa.
+
+- Queda **privado**. Mirarlo: miniatura, capítulos, calidad.
+- ⏳ **El 1080p tarda.** Al principio sólo ofrece 360p: es el procesamiento de YouTube, no un
+  problema de la subida. `python3 tools/estado-episodio.py --episodio "…"` lo dice sin adivinar.
+  🔴 No borrar el video por esto (pasó el 10-12: se borró un archivo de 2,4 GB al pedo).
+- Corregir textos sin resubir: `--solo-textos`. Rehacer lo que falló: `--completar`.
+- Hacerlo público: `--visibilidad public`. Con fecha: `--programar "2026-12-24 09:00"`
+  (hora de Buenos Aires; el programa la convierte).
+
+### Paso 4 — Spotify (a mano, no hay API)
+En la app, pestaña **Spotify**: están el título, la descripción y los pasos con sus enlaces.
+
+🔴 **Apagar la traducción de Chrome.** Rompe el botón «Siguiente» con un «Algo salió mal» que
+no explica nada.
+
+1. `creators.spotify.com` → Continuar con Google → **Nuevo episodio**
+2. **Subir el MP4, NO el audio.** La documentación de Spotify: el video se entrega como video
+   EN Spotify y como **audio por RSS** en todas las demás plataformas. Subiendo el video se
+   tienen las dos cosas. (Al principio se subió el MP3 por precaución; era innecesario.)
+3. **Título sin la marca ni el número**: «El 95 % no se vende: la decisión del precio». El
+   programa ya es la carpeta y el número va en su campo.
+4. **Descripción CON los minutos.** Spotify avisa «Timestamps detected» y los usa como
+   capítulos. (Estaba documentado al revés; corregido el 10-12.)
+5. **DOS imágenes, no una:**
+   · **Portada del episodio**, cuadrada → `PORTADA_CAPNN.jpg`. Es la que viaja por el RSS a
+     Apple y al resto. La importante.
+   · **Miniatura** 16:9 → `MINIATURA_CAPNN.jpg`, la misma de YouTube a propósito.
+6. **Temporada `1`, Episodio `N`**, enteros sin cero adelante (lo pide Apple para sus analíticas).
+7. Explícito **No** · Promocional **No** (eso es para publicidad paga, no para nombrar la web).
+8. Capítulos automáticos **apagados** (los nuestros están verificados), comentarios **sí**.
+9. Publicar. **Transcripción automática: se prende DESPUÉS**, recién ahí se destraba.
+
+### Paso 5 — La web
+Se actualiza sola: lee el canal de YouTube cada pocos minutos y muestra los episodios públicos.
+No hay que tocar nada **salvo** que cambie un enlace de plataforma (`src/App.jsx`,
+`siteConfig.channels`).
+
+### Paso 6 — Apple, una sola vez en la vida
+Con el primer episodio publicado en Spotify nace el feed RSS: **Configuración → Disponibilidad
+→ Distribución RSS**. Ese enlace se pega en Apple Podcasts Connect → Añadir programa → con un
+feed RSS. Tarda unos días. ⚠️ Del 24-12 al 1-1 Apple demora los programas nuevos.
 
 ---
 

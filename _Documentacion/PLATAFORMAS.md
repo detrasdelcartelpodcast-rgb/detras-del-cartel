@@ -72,6 +72,35 @@
 - Video en Spotify: opcional, por episodio (tres puntos → Subir video).
 - **Trampas:** (1) la traducción automática de Chrome rompe el botón "Siguiente" y muestra "Algo salió mal" → apagar la traducción; (2) tras crear el programa, un "No tienes acceso a este programa" inicial es una demora de sincronización (recargar/esperar); (3) no crear un segundo programa (duplicados).
 
+## Google Cloud del podcast (10-12-2026) — la subida por API
+
+🔴 **Proyecto propio `detras-del-cartel`, NO el de InmoValue.** Vic lo frenó al ver la pantalla
+de Google: *«no quedó bien, porque me mezcla InmoValue Analytics con Detrás del Cartel»*. Tenía
+razón, y había algo peor que el nombre: el nombre que muestra Google sale de la **pantalla de
+consentimiento del proyecto**, así que una credencial nueva dentro del proyecto de Analytics
+habría seguido diciendo «InmoValue Analytics».
+
+- **Proyecto:** `detras-del-cartel` (ya existía: es el de la clave que usa la web para leer el
+  canal). Dueño: la cuenta del podcast.
+- **API habilitada:** YouTube Data API v3.
+- **Pantalla de consentimiento:** app «Detras del Cartel», tipo Externo, política de privacidad
+  `https://detrasdelcartel.com/privacidad`.
+- **Dominios autorizados: DOS, y los dos hacen falta.** `detrasdelcartel.com` (por la página
+  principal y la política) y el dominio de Supabase. 🔴 **No borrar el de Supabase:** el login
+  de `/consultas` vuelve al callback de Supabase, no al dominio del sitio (verificado el 11-10).
+- **🔴 Estado: EN PRODUCCIÓN.** No es opcional: en «Prueba» Google vence el permiso **a los 7
+  días** y habría que reautorizar todas las semanas. De paso le saca esa fragilidad al login de
+  `/consultas`, que estaba en «Prueba» con cero usuarios de prueba cargados.
+- **Credencial:** tipo «App de escritorio», guardada en `~/.detrasdelcartel-oauth-client.json`
+  con permisos 600. El token de subida, en `~/.youtube-podcast-token.json`, también 600.
+  Ninguno de los dos va a un repo ni se imprime.
+- **Trampa del alta:** desde el 6-10-2026 Google Cloud **exige verificación en 2 pasos** en la
+  cuenta para entrar a la consola. Hubo que activarla en la cuenta del podcast. Ojo: esa cuenta
+  es la llave del canal de YouTube, del login de Spotify y de la cuenta de Apple; conviene tener
+  dos métodos y los códigos de respaldo guardados.
+- **Siempre va a decir «Google no verificó esta app».** Es normal y no se evita: verificar una
+  app es un trámite para apps públicas con miles de usuarios. Acá son dos personas.
+
 ## Apple Podcasts Connect (activado el 21-09)
 - Cuenta de Apple propia (Gmail del podcast, verificación en dos pasos con **1** teléfono de confianza: conviene sumar un segundo de respaldo). Se pidió cargar datos de pago y domicilio para activarla; **no se cobra nada** (listar un programa por RSS es GRATIS; solo el Apple Podcasters Program, US$19,99/año, es de pago y sirve para suscripciones: NO hace falta).
 - Connect: cuenta "Detrás del Cartel", tipo **Particular**, términos aceptados. **Lista de programas VACÍA.**

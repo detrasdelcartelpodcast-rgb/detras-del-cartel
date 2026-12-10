@@ -27,7 +27,7 @@ def prueba(nombre, fn):
 
 COMUN = {
     'episodio': '01',
-    'titulo': '#1 · La Decisión del Precio y Por Qué el 96% No Vende | Detrás del Cartel',
+    'titulo': 'El 95% no se vende: la decisión del precio | Detrás del Cartel #1',
     'resumen': 'Dos o tres líneas.',
     'capitulos': [{'tiempo': '0:00', 'titulo': 'EL ARRANQUE'},
                   {'tiempo': '14:34', 'titulo': 'Buzón: Caso 2'}],
@@ -53,7 +53,7 @@ def t_spotify_no_lleva_los_minutos():
 
 def t_spotify_sin_la_marca_en_el_titulo():
     t = TODAS['spotify']['campos']['titulo']['valor']
-    assert t.endswith('No Vende')
+    assert t == 'El 95% no se vende: la decisión del precio', t
     assert '|' not in t, 'el nombre del programa no va: ya es la carpeta'
     assert not t.startswith('#'), 'el número va en su campo, no en el título'
     # Y que no se rompan si el título no los trae.
@@ -62,8 +62,12 @@ def t_spotify_sin_la_marca_en_el_titulo():
 
 
 def t_youtube_si_lleva_la_marca():
-    assert TODAS['youtube']['campos']['titulo']['valor'].endswith('| Detrás del Cartel'), \
+    t = TODAS['youtube']['campos']['titulo']['valor']
+    assert 'Detrás del Cartel' in t, \
         'en YouTube el video aparece suelto: el nombre del programa tiene que ir'
+    # 🔴 El gancho va primero: en el celular YouTube corta cerca de los 40 caracteres.
+    assert not t.startswith('#'), 'el número al principio se come el gancho'
+    assert len(t) <= 100
 
 
 def t_cada_una_usa_su_imagen():

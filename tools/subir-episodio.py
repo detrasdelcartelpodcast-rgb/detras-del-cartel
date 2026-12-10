@@ -188,17 +188,41 @@ def poner_miniatura(h, video_id: str, imagen: Path):
 
 
 def poner_subtitulos(h, video_id: str, srt: Path):
+    """
+    Carga el .srt. Si la pista YA existe, la REEMPLAZA en vez de agregar otra.
+
+    Hizo falta el 10-12-2026: Whisper había escrito «Daniel Brin» y «Zipcoach», se corrigieron
+    los subtítulos y había que volver a subirlos. Insertando de nuevo quedarían dos pistas en
+    español y el espectador elegiría cualquiera de las dos.
+    """
+    existentes = requests.get(f'{API}/captions', headers=h, timeout=30,
+                              params={'part': 'id,snippet', 'videoId': video_id})
+    # 🔴 Sólo la pista NUESTRA. YouTube genera la suya automáticamente («trackKind: asr») y
+    # esa no se puede modificar: devuelve 403 «permisos insuficientes», que despista porque
+    # suena a un problema de autorización y no lo es (comprobado el 10-12-2026).
+    pista = None
+    if existentes.status_code < 400:
+        for c in existentes.json().get('items', []):
+            s = c['snippet']
+            if s.get('language') == 'es' and s.get('trackKind') == 'standard':
+                pista = c['id']
+                break
+
     meta = {'snippet': {'videoId': video_id, 'language': 'es', 'name': 'Español',
                         'isDraft': False}}
+    if pista:
+        meta = {'id': pista, 'snippet': {'isDraft': False}}
     limite = '===limite==='
     cuerpo = (f'--{limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'
               f'{json.dumps(meta)}\r\n--{limite}\r\nContent-Type: application/octet-stream\r\n\r\n'
               ).encode() + srt.read_bytes() + f'\r\n--{limite}--\r\n'.encode()
-    r = requests.post(f'{SUBIDA}/captions', timeout=120, params={'part': 'snippet'},
-                      headers={**h, 'Content-Type': f'multipart/related; boundary={limite}'},
-                      data=cuerpo)
+    enviar = requests.put if pista else requests.post
+    r = enviar(f'{SUBIDA}/captions', timeout=120, params={'part': 'id,snippet' if pista else 'snippet'},
+               headers={**h, 'Content-Type': f'multipart/related; boundary={limite}'},
+               data=cuerpo)
     if r.status_code >= 400:
         raise PasoFallido(f'los subtítulos: {motivo(r)}')
+    print('      (pista reemplazada)' if pista else '      (pista nueva)')
 
 
 def lista_del_programa(h) -> str:

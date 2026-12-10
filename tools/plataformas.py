@@ -31,8 +31,13 @@ def sin_marca(titulo: str) -> str:
     buscador y en «sugeridos», fuera de todo contexto. En Spotify y Apple el episodio vive
     SIEMPRE dentro del programa, con el nombre arriba: repetirlo es ocupar lugar con algo
     que el oyente ya está viendo.
+
+    Se lleva también el número final («| Detrás del Cartel #1»). Decidido con Vic el
+    10-12-2026: el número va al FINAL del título y no al principio, porque en el celular
+    YouTube corta alrededor de los 40 caracteres y los cinco del «#1 · » se comían el gancho.
+    En Spotify y Apple ese número ya tiene su propio campo.
     """
-    return re.sub(r'\s*\|\s*Detrás del Cartel\s*$', '', titulo).strip()
+    return re.sub(r'\s*\|\s*Detrás del Cartel(\s*#\d+)?\s*$', '', titulo).strip()
 
 
 def sin_numero(titulo: str) -> str:

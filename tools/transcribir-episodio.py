@@ -22,6 +22,7 @@ Uso:
     python3 tools/transcribir-episodio.py --todos     (los tres capítulos)
 """
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -37,8 +38,31 @@ VOCABULARIO = (
     'corredor inmobiliario, martillero, tasación, escritura, boleto, autorización exclusiva, '
     'comisión, honorarios, expensas, contrafrente, ambientes, metro cuadrado, dueño directo, '
     'Belgrano, Palermo, Caballito, Núñez, Villa Urquiza, Vicente López, Pilar, Nordelta, '
-    'Capital Federal, Ciudad de Buenos Aires, zona norte.'
+    'Capital Federal, Ciudad de Buenos Aires, zona norte, Zipcode.'
 )
+
+# 🔴 CORRECCIONES FIJAS. El vocabulario de arriba ayuda, pero no alcanza: Whisper igual
+# escribió «Daniel Brin», «Zipcoach», «Zipco» y «Detrás del Cártel» (Vic, 10-12-2026, leyendo
+# los subtítulos del CAP 01 ya subido). Son nombres propios: no se adivinan, se corrigen.
+# Se aplican SIEMPRE, a la transcripción y a los subtítulos, de este episodio y de los que
+# vengan. Agregar acá cualquier nombre que vuelva a salir mal.
+CORRECCIONES = [
+    (r'\bDaniel\s+Brin\b', 'Daniel Bryn'),
+    (r'\bBrin\b', 'Bryn'),
+    (r'\bZip\s?coach\b', 'Zipcode'),
+    (r'\bZipco\b', 'Zipcode'),
+    (r'\bZip\s?code\b', 'Zipcode'),
+    (r'\bCártel\b', 'Cartel'),
+    (r'\bcártel\b', 'cartel'),
+    (r'\bMiascovski\b|\bMiascovsky\b|\bMascovsky\b', 'Miascovsky'),
+    (r'\bInmovalue\b|\bInmo\s?Value\b', 'Inmovalue'),
+]
+
+
+def corregir(texto: str) -> str:
+    for patron, bueno in CORRECCIONES:
+        texto = re.sub(patron, bueno, texto)
+    return texto
 
 
 def hhmmss(segundos: float, con_coma: bool = False) -> str:
@@ -75,12 +99,14 @@ def transcribir(video: pathlib.Path) -> pathlib.Path:
         )
 
     tramos = r.get('segments', [])
+    for tr in tramos:
+        tr['text'] = corregir(tr['text'])
 
     (salida / 'transcripcion.txt').write_text(
         '\n'.join(f"[{hhmmss(t['start'])}] {t['text'].strip()}" for t in tramos),
         encoding='utf-8',
     )
-    (salida / 'texto.txt').write_text(r['text'].strip(), encoding='utf-8')
+    (salida / 'texto.txt').write_text(corregir(r['text'].strip()), encoding='utf-8')
     (salida / 'subtitulos.srt').write_text(
         '\n'.join(
             f"{i}\n{hhmmss(t['start'], True)} --> {hhmmss(t['end'], True)}\n{t['text'].strip()}\n"
@@ -93,9 +119,36 @@ def transcribir(video: pathlib.Path) -> pathlib.Path:
     return salida
 
 
+def corregir_lo_ya_hecho() -> None:
+    """
+    Pasa las correcciones por lo que YA está transcrito, sin volver a transcribir.
+
+    Transcribir un capítulo tarda varios minutos de máquina; arreglar «Brin» por «Bryn» tarda
+    milisegundos. Cuando aparece un nombre nuevo mal escrito se agrega a CORRECCIONES y se
+    corre esto: quedan arreglados todos los episodios de una.
+    """
+    material = EPISODIOS / '_material'
+    for carpeta in sorted(p for p in material.iterdir() if p.is_dir()):
+        for archivo in ('transcripcion.txt', 'texto.txt', 'subtitulos.srt'):
+            f = carpeta / archivo
+            if not f.exists():
+                continue
+            antes = f.read_text(encoding='utf-8')
+            despues = corregir(antes)
+            if antes != despues:
+                cambios = sum(1 for a, b in zip(antes.split('\n'), despues.split('\n')) if a != b)
+                f.write_text(despues, encoding='utf-8')
+                print(f'  ✅ {carpeta.name}/{archivo}: {cambios} líneas corregidas')
+    print('🔴 Los subtítulos que ya estén en YouTube hay que volver a cargarlos: '
+          'subir-episodio.py --completar')
+
+
 if __name__ == '__main__':
     if not sys.argv[1:]:
         sys.exit(__doc__)
+    if sys.argv[1] == '--corregir':
+        corregir_lo_ya_hecho()
+        sys.exit()
     videos = (
         sorted(EPISODIOS.glob('*.mp4'))
         if sys.argv[1] == '--todos'

@@ -265,6 +265,47 @@ Lo que más importa para las miniaturas:
 
 ---
 
+### 🎨 El estilo visual sale del VIDEO, no se inventa (10-12-2026)
+🔴 **Hallazgo:** el episodio **ya tiene placas gráficas con un estilo propio** (ver segundos 5-13
+del CAP 01). La miniatura tiene que hablar ese mismo idioma:
+- **Tipografía fina y geométrica** (Helvetica Neue UltraLight / Light), NO gruesa.
+- **Número grande, blanco, de trazo ligero**, con mucho aire alrededor.
+- Un **acento rojo** (≈ `#E31E46`) sobre la palabra que importa — así marcan "no se va a vender".
+- Texto secundario chico debajo, también fino.
+
+❌ **Lo que NO va** (error cometido el 10-12 y corregido por Vic: *"demasiado vulgares, no es algo
+que llame la atención"*): **Impact y Arial Black**, las tipografías de meme y de YouTube genérico.
+Chocan de frente con el emblema cobrizo y con el tono del programa.
+
+### Material de trabajo
+`…/Detras del cartel/Miniaturas/`: `CONTACTOS.jpg` (12 fotogramas del CAP 01), `candidatos/`
+(cada uno en 1920×1080), `recortes/` (pruebas de encuadre) y las maquetas `N_*.jpg`
+(con su versión `_chica.jpg` **al tamaño real en que se ve en un celular**, que es la única
+prueba que vale).
+
+🔴 **Dos cosas aprendidas mirando el material real:**
+1. Los planos donde salen **los dos juntos son muy abiertos**: las caras quedan chicas para una
+   miniatura. Acercar el recorte no alcanza, porque están sentados separados y al cerrar se corta
+   a uno. **Para que las caras pesen hay que componer** recortando a cada uno de su primer plano.
+2. El fondo real del estudio es una **cortina gris verdosa y una mesa de madera**: no hay ningún
+   cartel de madera, como se había supuesto al escribir el primer prompt.
+
+### Qué dice YouTube y qué NO se pudo verificar
+Oficial: regla de los tercios · tipografía legible · **no complicar el diseño** · para el que ya
+te sigue, caras familiares; para el que no te conoce, **emoción reconocible**.
+
+🔴 **No existen estudios de 2026 sobre miniaturas de podcast.** Se buscó en la documentación
+oficial, el blog de YouTube y la prensa del rubro: **no hay evidencia**. Tampoco hay ninguna
+recomendación sobre que el primer episodio lleve una miniatura distinta.
+
+✅ **Lo que sí apareció** (blog oficial de YouTube, 7-12-2026): existen las **Dynamic Thumbnails**
+y la **prueba A/B de miniaturas**: YouTube muestra varias versiones, mide cuál se toca más y manda
+el tráfico a la mejor, incluso por tipo de audiencia. **Conclusión práctica: no hay que adivinar
+cuál es la mejor — se suben dos o tres y YouTube las prueba con gente real.**
+
+⚠️ **Sin verificar:** las medidas oficiales de la miniatura (peso máximo, formatos). Están en
+`support.google.com/youtube/answer/72431`, que quedó sin abrir.
+
 ## 11. El reproductor de la web (duda de Vic, 10-12) — ya está resuelto
 
 Vic: *"tengo un mini reproductor incrustado… la idea es que la gente lo vea ahí y no se vaya a

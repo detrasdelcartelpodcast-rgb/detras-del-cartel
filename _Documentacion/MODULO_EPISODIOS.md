@@ -1,0 +1,225 @@
+# MÓDULO EPISODIOS — de la grabación a las plataformas
+
+> Creado el **2026-12-10**. Es el manual de cómo se publica un episodio del podcast.
+> 🔴 **Este documento existe porque el conocimiento no puede vivir en un chat.** Todo lo que se
+> aprenda sobre publicar episodios se escribe acá en el momento, no al final.
+
+---
+
+## 1. Lo que hay que entender antes que nada
+
+**No se publica en tres lados. Se publica en DOS.**
+
+```
+  Episodio editado (.mp4)
+   │
+   ├─► YOUTUBE ─────────────────► se sube el VIDEO. Fin.
+   │
+   └─► SPOTIFY FOR CREATORS ────► se sube el AUDIO (o el video)
+          │                       (es el HOSTING: ahí vive el podcast)
+          └─► genera el FEED RSS
+                 ├─► Apple Podcasts   ─┐
+                 ├─► Amazon Music      │  se conectan UNA sola vez
+                 ├─► iVoox, Pocket…    │  y después reciben cada
+                 └─► cualquier otra   ─┘  episodio nuevo SOLAS
+```
+
+🔴 **A Apple Podcasts no se le sube nada, nunca.** Lee el RSS que nace en Spotify for Creators.
+Se conecta una vez (está en `RUNBOOK.md` → "Día de lanzamiento") y no se toca más. Lo mismo vale
+para cualquier plataforma que se agregue después: se le da el feed y listo.
+
+**YouTube y el podcast no se alimentan entre sí.** YouTube no manda nada a Spotify ni al revés.
+
+---
+
+## 2. Dónde está cada cosa
+
+| Qué | Dónde |
+|---|---|
+| Episodios editados (.mp4) | `~/Library/Mobile Documents/com~apple~CloudDocs/Personales/Detras del cartel/Episodios/` |
+| Escaletas de rodaje | `…/Detras del cartel/Grabacion/Escaleta final 16-10.xlsx` (una hoja por capítulo) |
+| Material derivado de cada episodio | `…/Episodios/_material/<CAPÍTULO>/` |
+
+🔴 **Los videos NO se copian al repositorio ni al disco del Estudio.** Pesan ~2,5 GB cada uno, ya
+están respaldados por iCloud y duplicarlos solo desordena. Las herramientas los leen donde están.
+En el repositorio vive solo el código.
+
+### Estado al 10-12-2026
+
+| Episodio | Tema eje (de la escaleta) | Duración real | Subtítulos |
+|---|---|---|---|
+| CAP 01 | La decisión del precio y por qué el 96% no vende | 22:39 | transcripto (649 tramos) |
+| CAP 02 | La herencia familiar: tres hermanos y una casa | 19:27 | — |
+| CAP 03 | Vender para comprar: la operación simultánea | 24:03 | — |
+
+Los tres: 1920×1080, 60 fps, audio AAC estéreo 44 kHz, **sin subtítulos embebidos**.
+
+---
+
+## 3. Las escaletas: qué sirve y qué no
+
+Cada capítulo tiene su escaleta con los bloques y los tiempos **planificados**. La estructura se
+repite en los tres, y eso es bueno: los capítulos de YouTube van a tener la misma forma siempre y
+el oyente la reconoce.
+
+```
+  Arranque (hook) → Caso eje → Buzón caso 1 → Buzón caso 2 → Mitos → Cierre
+```
+
+🔴 **Los tiempos de la escaleta NO son los del video.** La escaleta del CAP 01 planifica hasta
+20:30 y el capítulo dura 22:39: todo se corrió. Para los capítulos de YouTube hace falta cruzar:
+
+```
+  escaleta       →  QUÉ bloques hay y cómo se llaman
+  transcripción  →  EN QUÉ MINUTO arranca cada uno de verdad
+  ───────────────────────────────────────────────────────
+  resultado      →  08:42 Por qué el precio alto espanta
+```
+
+🔴 **Los datos que se publican salen del VIDEO, no de la escaleta** (Vic, 10-12): si en el hook
+dice un porcentaje distinto al que estaba planificado, vale el que dijo. Se verifica contra la
+transcripción antes de escribir cualquier descripción.
+
+---
+
+## 4. Herramientas
+
+### Transcribir (local, 0 tokens)
+```
+python3 tools/transcribir-episodio.py "<ruta del .mp4>"
+python3 tools/transcribir-episodio.py --todos
+```
+Deja en `_material/<CAPÍTULO>/`:
+- `transcripcion.txt` — cada tramo con su minuto. **Es lo que se cruza con la escaleta.**
+- `subtitulos.srt` — la pista para subir a YouTube.
+- `texto.txt` — el texto corrido.
+
+Corre con el Python del Estudio (`inmovalue-estudio-app/.venv/bin/python`), que tiene
+`mlx-whisper`. **Por qué no se usa `motor/dictar.py` del Estudio:** ese está hecho para audios
+cortos y solo devuelve texto, sin tiempos — inservible para capítulos.
+
+🔴 El `VOCABULARIO` del script (nombres de los conductores, barrios, términos inmobiliarios) es lo
+que evita que salga "Miascovsky" mal escrito. **Es la razón por la que no alcanza con los
+subtítulos automáticos de YouTube**, que cometen justamente ese error.
+
+### Subir a YouTube
+Hoy existe `inmovalue-contenido-app/scripts/reporte-video/publicar_youtube.py`, que anda por
+**Chrome ya logueado** (perfil `~/.chrome_youtube`, puerto 9224) y **no usa claves**.
+🔴 Está clavado en el canal de Inmovalue: **aborta si el canal no es ese**. Para el podcast hay
+que parametrizarlo y usar un perfil de Chrome aparte, logueado con el Gmail del podcast.
+Eso **no cruza credenciales**: son sesiones de navegador distintas, no claves compartidas.
+
+### Miniaturas
+**Google Stitch** (en la caja de herramientas) — es con el que se hicieron el emblema y el banner
+del canal. YouTube las quiere en **1280×720**. Conviene que todas compartan plantilla para que se
+reconozcan como serie.
+
+---
+
+## 5. Subtítulos: pista, no quemados
+
+| | |
+|---|---|
+| **Quemados** (pegados en la imagen) | ❌ No, para un podcast 16:9. Son para redes verticales que se ven sin sonido; acá tapan la cara del que habla y no se pueden apagar |
+| **Como pista** (`.srt` que se sube aparte) | ✅ Sí. El espectador los prende o apaga, ayudan a que YouTube entienda de qué habla el video, y escriben bien los nombres propios |
+
+Cruza con lo que Vic pidió el 07-10 para la receta de edición del Estudio (*"para contenido largo
+solamente los cortes, las transiciones con sonidos, el subtitulado"*): para 16:9 eso se cumple con
+pista. **Decisión pendiente de Vic** si lo quiere quemado igual.
+
+---
+
+## 6. Qué lleva cada plataforma
+
+Se escribe **una vez** el contenido (de qué trata el episodio, sus secciones) y se adapta a dos.
+
+| | YouTube | Spotify (y de ahí todas las demás) |
+|---|---|---|
+| Descripción | Con los capítulos como `00:00 Nombre` — **eso crea los hipervínculos** | Sin esos tiempos: ahí no funcionan igual. Acepta HTML básico (`h1`, `h2`, listas, `p`, `br`) y enlaces `https` |
+| Imagen | Miniatura **1280×720** | Portada **cuadrada** del episodio (o hereda la del programa) |
+| Otros | Etiquetas, idioma, "no es para niños", lista de reproducción | Número de episodio y temporada |
+
+### Lo que dice la documentación oficial (verificado el 10-12-2026)
+
+**Apple** — [cómo funciona su búsqueda](https://podcasters.apple.com/support/3686-search-on-apple-podcasts):
+pesa los metadatos (nombre del programa, del canal, título del episodio), la popularidad
+(seguidores y reproducciones) y el comportamiento de quien busca. **Las reseñas y valoraciones NO
+entran en la búsqueda.** Recomienda títulos específicos y únicos, y **evitar emojis**.
+No publica pesos ni fórmula: no se puede prometer un resultado.
+· [Requisitos del feed](https://podcasters.apple.com/support/823-podcast-requirements): RSS 2.0,
+feed público, GUID que **nunca** cambia, `pubDate` en formato RFC 2822.
+· [Categorías](https://podcasters.apple.com/support/1691-apple-podcasts-categories): una primaria y
+una secundaria. **La primaria decide la página de categoría, los rankings y las recomendaciones.**
+En Business hay Investing, Entrepreneurship, Marketing y Management.
+· ⚠️ [Calendario de fin de año](https://podcasters.apple.com/5628-holiday-delivery-schedule-2026)
+(14-10-2026): hay demoras del **24-12-2026 al 1-1-2027** para canales y suscripciones nuevos.
+Los **programas nuevos y los episodios no se ven afectados**, pero conviene no dejar el envío a
+Apple para esos días.
+
+**Spotify** — [por qué un programa nuevo no aparece](https://support.spotify.com/us/creators/article/show-not-appearing-in-search-results/):
+tarda horas en entrar a la búsqueda, y los programas nuevos quedan abajo mientras construyen
+audiencia. · [Rankings](https://support.spotify.com/us/creators/article/podcast-charts-on-spotify/):
+se basan en **audiencia única semanal** y en crecimiento; la lista en la que entra sale de la
+**primera categoría del RSS**. · [Categorías](https://support.spotify.com/us/creators/article/changing-podcast-show-categories-on-spotify/):
+salen de `<itunes:categories>`. · [Notas del episodio](https://support.spotify.com/us/creators/article/formatting-your-show-notes/):
+ese HTML **se manda tal cual a todas las plataformas**.
+
+**YouTube** — [distribuir podcasts](https://support.google.com/youtube/answer/13175969?hl=es):
+un podcast en YouTube **es una lista de reproducción** y cada episodio un video. Marcarla como
+podcast da: presencia en **YouTube Music** (con descarga y reproducción en segundo plano **sin
+Premium**), la insignia de podcast, la sección `youtube.com/podcasts`, y mejor búsqueda y
+recomendación. **Los Shorts no entran en YouTube Music.**
+· [Insights](https://support.google.com/youtube/answer/9002587): la pestaña "Reach" muestra cómo
+te descubren (impresiones y CTR). Es el número para saber si el video se está recomendando.
+
+🔴 **Pendiente de verificar:** los artículos de YouTube sobre metadatos (título, descripción,
+capítulos, etiquetas, subtítulos) y todo lo de **AEO/GEO** (que ChatGPT, Gemini y Perplexity te
+citen). Ver sección 8.
+
+---
+
+## 7. Cómo se publican los tres primeros
+
+**Decisión ya tomada** (`RUNBOOK.md`): *"tener 2-3 episodios (o un tráiler)"* antes de lanzar.
+El motivo: quien llega y encuentra un solo episodio no vuelve; con tres puede engancharse.
+
+- Se suben **los tres juntos**, con todo cargado y **programados** para el día del estreno.
+  YouTube y Spotify permiten fijar fecha y hora: quedan privados y se hacen públicos solos.
+- **Del cuarto en adelante, cada 15 días** (el ritmo quincenal previsto).
+- 🔴 **La landing solo muestra los episodios públicos.** Mientras estén programados no aparecen en
+  la web, y el día del estreno aparecen solos (la web lee el canal cada ~5 min).
+
+---
+
+## 8. Pendientes
+
+- [ ] Transcribir CAP 02 y CAP 03.
+- [ ] Capítulos y descripciones de los tres, cruzando escaleta y transcripción.
+- [ ] Verificar contra la transcripción el porcentaje del hook del CAP 01 (la escaleta dice 4% / 96%).
+- [ ] Parametrizar el canal en `publicar_youtube.py` + crear el perfil de Chrome del podcast (paso de Vic: el login).
+- [ ] Miniaturas 1280×720 con plantilla común.
+- [ ] **Investigación SEO/AEO/GEO** (pedida por Vic el 10-12): qué conviene generar para que el
+      podcast sea encontrable y citado por buscadores con IA. 15 fuentes oficiales ya verificadas
+      (las de la sección 6); **falta todo lo de AEO/GEO**, que no se pudo verificar.
+- [ ] Decidir si los subtítulos van también quemados.
+- [ ] **El menú dentro de la app** que haga todo esto sin depender de un chat (ver abajo).
+
+## 9. El menú de la app (lo que falta construir)
+
+Pedido de Vic (10-12): *"cómo vamos a automatizar esto adentro de la aplicación… porque mañana se
+cierra este chat y pierdo todo el conocimiento"*.
+
+Va **solo en `localhost:5173`**, como el botón de publicar: mismo patrón, no viaja a producción.
+Se descartaron dos alternativas antes de llegar acá:
+
+| Alternativa | Por qué no |
+|---|---|
+| Multi-cuenta en **Estrategia** (4700) | 159 archivos, 85 atados a Inmovalue, y arrastra a contenido y Zernio. Además el podcast **no usa su maquinaria**: balance, modelo semanal y rotación de barrios no aplican a episodios que van siempre a los mismos dos destinos |
+| Multi-cuenta en el **Estudio** | La estructura existe (`Estudio/cuentas/` ya tiene `inmovalue` y `cuenta2`), pero 39 archivos tienen la ruta clavada. **No hace falta**: estos episodios ya están editados |
+
+Etapas, de menor a mayor:
+1. Lista de episodios con su estado (lee la carpeta y el canal; **sin tope de cantidad**, que no se
+   dimensione para un número fijo).
+2. Botón "Transcribir" (ya existe la herramienta).
+3. Capítulos y descripciones a partir de escaleta + transcripción.
+4. Botón "Subir a YouTube" con el canal del podcast y la fecha de estreno.

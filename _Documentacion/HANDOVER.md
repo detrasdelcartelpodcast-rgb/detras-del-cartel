@@ -346,9 +346,9 @@ Dos cosas más, chicas:
 
 # HANDOVER — Detrás del Cartel
 
-> Última actualización: **2026-12-02**. Indexación (Search Console, sitemap, robots) y ajustes de la landing: ver más abajo. Antes, 27-09: Se sumó el **módulo de consultas** (formulario que guarda en base + buzón privado `/consultas`): ver `MODULO_CONSULTAS.md`. Frecuencia: cerrado sin acción (pendiente 2). La bitácora anterior está en el historial de git.
+> Última actualización: **2026-12-10**. Se sumó `MODULO_EPISODIOS.md`: cómo va un episodio del archivo editado a YouTube y a Spotify (Apple se alimenta del RSS, no recibe subidas). Indexación (Search Console, sitemap, robots) y ajustes de la landing: ver más abajo. Antes, 27-09: Se sumó el **módulo de consultas** (formulario que guarda en base + buzón privado `/consultas`): ver `MODULO_CONSULTAS.md`. Frecuencia: cerrado sin acción (pendiente 2). La bitácora anterior está en el historial de git.
 > App **INDEPENDIENTE** del ecosistema Inmovalue: no comparte repo, base, cuentas ni credenciales. Solo cumple las mismas reglas de seguridad.
-> Documentos hermanos: `MODULO_CONSULTAS.md` (formulario + buzón + su seguridad) · `PLATAFORMAS.md` (cada cuenta, IDs y trampas) · `ARQUITECTURA_APP.md` · `SEGURIDAD.md` · `RUNBOOK.md` (operación y día de lanzamiento) · `../src/assets/logos/LEEME.md` (inventario de logos).
+> Documentos hermanos: **`MODULO_EPISODIOS.md`** (cómo se publica un episodio: las DOS subidas, capítulos, herramientas) · `MODULO_CONSULTAS.md` (formulario + buzón + su seguridad) · `PLATAFORMAS.md` (cada cuenta, IDs y trampas) · `ARQUITECTURA_APP.md` · `SEGURIDAD.md` · `RUNBOOK.md` (operación y día de lanzamiento) · `../src/assets/logos/LEEME.md` (inventario de logos).
 
 ## 🚨 ZONA PROHIBIDA
 - **Directorio prohibido de iCloud (carpeta "C"):** ningún proceso lo toca (regla global de Vic).

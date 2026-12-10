@@ -69,15 +69,28 @@ def acceso() -> str:
     return t['access_token']
 
 
+def motivo(r) -> str:
+    try:
+        e = r.json()['error']
+        return f"{e.get('code')} {e.get('message', '')[:300]}"
+    except Exception:
+        return f'{r.status_code} {r.text[:200]}'
+
+
 def revisar(r, que: str):
     if r.status_code >= 400:
-        try:
-            e = r.json()['error']
-            detalle = f"{e.get('code')} {e.get('message', '')[:300]}"
-        except Exception:
-            detalle = f'{r.status_code} {r.text[:200]}'
-        raise SystemExit(f'❌ {que}: {detalle}')
+        raise SystemExit(f'❌ {que}: {motivo(r)}')
     return r.json() if r.text else {}
+
+
+class PasoFallido(Exception):
+    """
+    🔴 Un paso secundario que falla NO puede tirar abajo la subida.
+    Pasó el 10-12-2026: subieron 2,4 GB enteros, YouTube rechazó la miniatura porque el canal
+    todavía no estaba verificado por teléfono, el programa cortó ahí y no llegó a guardar el id
+    del video. La pantalla lo mostraba como «no subido» y el próximo clic habría subido un
+    duplicado de 2,4 GB. Ahora cada paso se anota, se sigue, y al final se dice qué faltó.
+    """
 
 
 # ------------------------------------------------------------------- pasos
@@ -123,7 +136,14 @@ def poner_miniatura(h, video_id: str, imagen: Path):
     with imagen.open('rb') as f:
         r = requests.post(f'{SUBIDA}/thumbnails/set', timeout=120, params={'videoId': video_id},
                           headers={**h, 'Content-Type': 'image/jpeg'}, data=f.read())
-    revisar(r, 'poniendo la miniatura')
+    if r.status_code >= 400:
+        extra = ''
+        if 'thumbnail' in r.text.lower() and r.status_code == 403:
+            extra = ('\n      🔴 YouTube pide el CANAL VERIFICADO POR TELÉFONO para poder usar '
+                     'miniaturas propias.\n      Se hace una vez, con un SMS, en '
+                     'https://www.youtube.com/verify\n      Después: --completar, que lo '
+                     'reintenta sin volver a subir el video.')
+        raise PasoFallido(f'la miniatura: {motivo(r)}{extra}')
 
 
 def poner_subtitulos(h, video_id: str, srt: Path):
@@ -136,7 +156,8 @@ def poner_subtitulos(h, video_id: str, srt: Path):
     r = requests.post(f'{SUBIDA}/captions', timeout=120, params={'part': 'snippet'},
                       headers={**h, 'Content-Type': f'multipart/related; boundary={limite}'},
                       data=cuerpo)
-    revisar(r, 'cargando los subtítulos')
+    if r.status_code >= 400:
+        raise PasoFallido(f'los subtítulos: {motivo(r)}')
 
 
 def lista_del_programa(h) -> str:
@@ -177,8 +198,15 @@ def marcar_como_podcast(h, lista_id: str):
                      headers={**h, 'Content-Type': 'application/json'},
                      data=json.dumps(cuerpo).encode())
     if r.status_code >= 400:
-        print(f'   ⚠️  no se pudo marcar como podcast ({r.status_code}). Suele ser porque la '
-              f'lista todavía no tiene imagen; con el primer video ya la tiene. Reintentá.')
+        print(f'   ⚠️  no se pudo marcar como podcast: {motivo(r)}')
+        if 'recondition' in r.text:
+            # Comprobado el 10-12-2026, recién subido el primer video: YouTube devuelve
+            # «Precondition check failed». La documentación pide que la lista TENGA IMAGEN, y
+            # la imagen de la lista sale de la miniatura del primer video. Con el video recién
+            # subido —todavía procesando y sin miniatura propia— esa condición no se cumple.
+            print('      La lista necesita tener imagen, y esa imagen sale de la miniatura del '
+                  'primer video.\n      Poné la miniatura (requiere el canal verificado por '
+                  'teléfono) y volvé a correr --completar.')
         return
     print('   lista marcada como podcast (entra en YouTube Music)')
 
@@ -198,6 +226,9 @@ def main():
     p.add_argument('--episodio', required=True)
     p.add_argument('--programar', help='Fecha de estreno «AAAA-MM-DD HH:MM» (hora de Buenos Aires). '
                                        'Sin esto queda privado sin fecha.')
+    p.add_argument('--completar', action='store_true',
+                   help='El video YA está subido: sólo rehace lo que faltó (miniatura, '
+                        'subtítulos, lista). No vuelve a subir el archivo.')
     args = p.parse_args()
 
     carpeta = MATERIAL / args.episodio
@@ -233,36 +264,68 @@ def main():
     }
 
     h = {'Authorization': f'Bearer {acceso()}'}
-    print(f'⬆️  Subiendo {video.name} ({video.stat().st_size // 1048576} MB). '
-          f'Va en privado{" , estreno " + args.programar if args.programar else ""}.')
-    video_id = subir_video(h, video, cuerpo)
-    print(f'✅ Video {video_id}')
 
+    if args.completar:
+        video_id = (datos.get('youtube') or {}).get('video_id')
+        if not video_id:
+            raise SystemExit('❌ No hay ningún video subido de este episodio para completar.')
+        print(f'🔁 Completando lo que faltó de {video_id} (no se vuelve a subir el archivo).')
+    else:
+        print(f'⬆️  Subiendo {video.name} ({video.stat().st_size // 1048576} MB). '
+              f'Va en privado{", estreno " + args.programar if args.programar else ""}.')
+        video_id = subir_video(h, video, cuerpo)
+        print(f'✅ Video {video_id}')
+        # 🔴 Se guarda ANTES de los pasos secundarios. Si algo falla después, el id ya quedó
+        # anotado y nadie vuelve a subir 2,4 GB de más.
+        datos.setdefault('youtube', {}).update({
+            'video_id': video_id, 'url': f'https://youtu.be/{video_id}',
+            'subido': datetime.now().isoformat(timespec='seconds'),
+        })
+        (carpeta / 'publicacion.json').write_text(
+            json.dumps(datos, ensure_ascii=False, indent=2), encoding='utf8')
+
+    # Cada paso se intenta por separado y lo que falle se anota, no corta el resto.
+    faltaron = []
+
+    def paso(nombre, fn):
+        try:
+            fn()
+            print(f'   ✅ {nombre}')
+            return True
+        except PasoFallido as e:
+            print(f'   ❌ no se pudo poner {e}')
+            faltaron.append(nombre)
+            return False
+
+    hay_miniatura = False
     if miniatura.exists():
-        poner_miniatura(h, video_id, miniatura)
-        print('   miniatura puesta')
+        hay_miniatura = paso('miniatura', lambda: poner_miniatura(h, video_id, miniatura))
     else:
         print(f'   ⚠️  sin miniatura: no existe {miniatura.name}')
+        faltaron.append('miniatura')
 
     if srt.exists():
-        poner_subtitulos(h, video_id, srt)
-        print('   subtítulos cargados')
+        paso('subtítulos', lambda: poner_subtitulos(h, video_id, srt))
 
     lista_id = lista_del_programa(h)
     agregar_a_lista(h, lista_id, video_id)
-    print(f'   agregado a la lista «{LISTA}»')
+    print(f'   ✅ agregado a la lista «{LISTA}»')
     marcar_como_podcast(h, lista_id)
 
     datos.setdefault('youtube', {}).update({
         'video_id': video_id,
         'url': f'https://youtu.be/{video_id}',
-        'subido': datetime.now().isoformat(timespec='seconds'),
         'estreno': args.programar,
         'estado': 'programado' if args.programar else 'privado',
+        'falta': faltaron,
+        'miniatura_puesta': hay_miniatura,
     })
     (carpeta / 'publicacion.json').write_text(json.dumps(datos, ensure_ascii=False, indent=2),
                                               encoding='utf8')
     print(f'\n🔗 https://youtu.be/{video_id}  (privado: solo lo ves vos)')
+    if faltaron:
+        print(f'⚠️  Quedó sin: {", ".join(faltaron)}. Cuando se resuelva, correr lo mismo '
+              f'con --completar: NO vuelve a subir el video.')
 
 
 if __name__ == '__main__':

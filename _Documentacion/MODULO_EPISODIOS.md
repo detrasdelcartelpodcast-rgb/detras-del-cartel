@@ -110,9 +110,10 @@ que parametrizarlo y usar un perfil de Chrome aparte, logueado con el Gmail del 
 Eso **no cruza credenciales**: son sesiones de navegador distintas, no claves compartidas.
 
 ### Miniaturas
-**Google Stitch** (en la caja de herramientas) — es con el que se hicieron el emblema y el banner
-del canal. YouTube las quiere en **1280×720**. Conviene que todas compartan plantilla para que se
-reconozcan como serie.
+`tools/miniatura-episodio.py` — **el procedimiento completo está en el §10**, «CÓMO SE HACE UNA
+MINIATURA». En dos líneas: el **diseño con el texto lo hace Google Stitch**, y el programa
+**recorta a los conductores e incrusta** sus figuras sobre ese diseño, en **1280×720**, con el
+emblema arriba a la derecha. Todas comparten plantilla para que se reconozcan como serie.
 
 ---
 
@@ -197,7 +198,10 @@ El motivo: quien llega y encuentra un solo episodio no vuelve; con tres puede en
 - [ ] Capítulos y descripciones de los tres, cruzando escaleta y transcripción.
 - [ ] Verificar contra la transcripción el porcentaje del hook del CAP 01 (la escaleta dice 4% / 96%).
 - [ ] Parametrizar el canal en `publicar_youtube.py` + crear el perfil de Chrome del podcast (paso de Vic: el login).
-- [ ] Miniaturas 1280×720 con plantilla común.
+- [x] **Miniatura del CAP 01** — hecha el 10-12 (`Miniaturas/MINIATURA_CAP01.jpg`), **a la espera
+      del OK de Vic**. Procedimiento y herramienta cerrados (§10).
+- [ ] Miniaturas del CAP 02 y CAP 03: pedir a Stitch el diseño con el texto de cada uno y correr
+      `tools/miniatura-episodio.py`. **Subir 2 o 3 versiones y dejar que YouTube las pruebe en A/B.**
 - [ ] **Investigación SEO/AEO/GEO** (pedida por Vic el 10-12): qué conviene generar para que el
       podcast sea encontrable y citado por buscadores con IA. 15 fuentes oficiales ya verificadas
       (las de la sección 6); **falta todo lo de AEO/GEO**, que no se pudo verificar.
@@ -277,11 +281,83 @@ del CAP 01). La miniatura tiene que hablar ese mismo idioma:
 que llame la atención"*): **Impact y Arial Black**, las tipografías de meme y de YouTube genérico.
 Chocan de frente con el emblema cobrizo y con el tono del programa.
 
+### 🔴 CÓMO SE HACE UNA MINIATURA (procedimiento cerrado, 10-12-2026)
+**El reparto de tareas es fijo: el diseño lo hace Stitch, la composición la hace un programa.**
+Yo no dibujo ni elijo tipografías (Vic, 10-12: *"vos no sabés diseñar"*).
+
+1. **Diseño en Google Stitch** → un PNG 16:9 con **el texto ya puesto** (número grande blanco de
+   trazo fino, acento rojo, "EPISODIO NN" en cobre, fondo oscuro con la textura de la cortina) y
+   **el tercio derecho vacío**, reservado para las personas. Es el archivo `STITCH_SOLO_DISENO.png`.
+   Para cambiar el texto se vuelve a pedir el diseño a Stitch; **no se retoca a mano**.
+2. **Cuadros candidatos del episodio**:
+   `python3 tools/miniatura-episodio.py --video "<ep>.mp4" --contactos "<carpeta>"`
+   → 12 fotogramas + `CONTACTOS.jpg` para elegir uno de cada conductor **en primer plano**.
+3. **Composición** (recorta a las personas con RobustVideoMatting y las **incrusta** sobre el
+   diseño, sin ningún rectángulo de foto):
+   ```
+   python3 tools/miniatura-episodio.py \
+       --diseno  ".../fondo_miniatura_ep01.png" \
+       --figuras ".../candidatos/t0045.jpg" ".../candidatos/t0200.jpg" \
+       --salida  ".../Miniaturas/MINIATURA_CAP01.jpg"
+   ```
+   Corre con el intérprete de la caja (`inmovalue-caja-herramientas/.venv/bin/python`), que es
+   el que tiene torch + MPS. Dos repartos:
+   - `--reparto costados` (**el que va**, por defecto): texto centrado, **una persona de cada
+     lado** sangrando por los bordes. Es el único donde las caras pesan a 360 px.
+   - `--reparto derecha`: texto a la izquierda y las personas apiladas a la derecha. Probado el
+     10-12 y descartado: las dos cabezas se amontonan.
+
+   🔴 El programa **desvanece en degradado el borde interno** de cada figura. Sin eso, el
+   encuadre corta el cuerpo con una línea vertical recta y eso es exactamente lo que el ojo lee
+   como «foto pegada».
+4. **Control**: el programa deja también `*_VISTA.jpg`, con la miniatura grande **y al tamaño real
+   de YouTube (360 px)**. Si a 360 px no se lee, no sirve. Es la única prueba que vale.
+
+❌ **Lo que NO va, probado y rechazado por Vic el 10-12:** pegar la foto dentro de un **rectángulo**
+al costado del diseño (*"me parece muy vulgar"*). La persona va **recortada**, sin marco, pisando
+el fondo del diseño. Quedó en `Miniaturas/_trabajo/STITCH_COMPUESTA.jpg` como contraejemplo.
+
+### 🔴 LA IA NUNCA DIBUJA A LAS PERSONAS (hallazgo del 10-12-2026)
+Se probaron tres miniaturas generadas enteras con **Nano Banana** (v1, v2 y v3, en
+`inmovalue-dashboard-app/public/`). **En las tres, las caras están regeneradas: no son ellos.**
+A Daniel le cambia los anteojos, la barba y el óvalo de la cara; a Vic lo afina y le alisa la
+piel. Se verificó recortando las caras y comparándolas contra los fotogramas reales
+(`_trabajo/CARAS_IA_vs_REAL.jpg` y `CARAS_v3_vs_REAL.jpg`).
+
+No se arregla con un prompt mejor: es lo que el modelo hace cuando dibuja a la persona. La misma
+regla ya estaba escrita para Stitch en `INDEX.json` de la caja (*"NO acepta foto de referencia: no
+dibuja la cara de Vic"*). **Vale para las dos herramientas:**
+
+> **La IA hace el fondo y el texto. Nunca las personas. Las personas salen recortadas del video.**
+
+⚠️ **Sin verificar:** la letra exacta de la política de YouTube sobre declarar contenido sintético
+que representa personas reales de forma realista. Mirarla antes de publicar cualquier pieza con
+caras generadas.
+
+### 🔴 El emblema NO va en la miniatura (verificado el 10-12-2026)
+Se midió: el emblema es un escudo redondo con tres líneas de letra chica. Dentro de una miniatura
+que YouTube muestra a 360 px, queda en **33 px** y es una mancha cobriza; ni a 67 px se lee
+(prueba en `_trabajo/LOGO_TAMANOS.jpg`). Además **YouTube ya muestra el avatar del canal** al lado
+de cada video: ponerlo otra vez es decir dos veces lo mismo y gastar el lugar de las caras.
+
+Lo que identifica la serie en la miniatura es la **tipografía**: `DETRÁS DEL CARTEL · EP 01` en
+versalitas cobre, que sí se lee a 360 px. El emblema entero va en: **avatar del canal (800×800)**,
+**carátula cuadrada de Spotify y Apple (3000×3000)** y **banner del canal**.
+Por eso `miniatura-episodio.py` **no pone logo salvo que se pida** con `--emblema <ruta>`.
+
 ### Material de trabajo
-`…/Detras del cartel/Miniaturas/`: `CONTACTOS.jpg` (12 fotogramas del CAP 01), `candidatos/`
-(cada uno en 1920×1080), `recortes/` (pruebas de encuadre) y las maquetas `N_*.jpg`
-(con su versión `_chica.jpg` **al tamaño real en que se ve en un celular**, que es la única
-prueba que vale).
+`…/Detras del cartel/Miniaturas/` quedó ordenada el 10-12 (Vic: *"no sé dónde está"*):
+- `MINIATURA_CAP01.jpg` + `MINIATURA_CAP01_VISTA.jpg` — la propuesta vigente del CAP 01.
+- `STITCH_SOLO_DISENO.png` — el diseño de Stitch, sin personas.
+- `EMBLEMA.webp` — el logo.
+- `_trabajo/` — todo lo descartado: `candidatos/` (12 fotogramas en 1920×1080), `recortes_png/`
+  (las personas ya recortadas), maquetas viejas y contraejemplos. **Nada de acá se muestra.**
+
+### Herramientas que quedaron registradas en la caja (10-12-2026)
+| id en `INDEX.json` | Qué hace |
+|---|---|
+| `recortar-foto` | Recorta a una persona de una **foto** y devuelve PNG transparente (RVM, 0 tokens) |
+| `miniatura-podcast` | Todo el procedimiento de arriba, de punta a punta |
 
 🔴 **Dos cosas aprendidas mirando el material real:**
 1. Los planos donde salen **los dos juntos son muy abiertos**: las caras quedan chicas para una

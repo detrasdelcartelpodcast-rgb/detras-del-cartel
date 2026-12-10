@@ -1,3 +1,40 @@
+## 🎙️ 10-12-2026 — EPISODIOS: cómo se publican, y la miniatura del CAP 01
+
+**El detalle completo está en `MODULO_EPISODIOS.md`.** Acá solo lo que hay que saber al entrar.
+
+### Lo que quedó decidido
+- **Dos subidas, no cuatro:** el video va a **YouTube** y el audio a **Spotify for Creators**; el
+  RSS de Spotify alimenta a Apple y al resto. Apple **no** se sube a mano.
+- En YouTube, un podcast es una **playlist marcada como podcast** (Studio → Contenido → Playlists →
+  Opciones → Añadir funciones de podcast). Sin eso **no aparece en YouTube Music**.
+- **El menú de episodios se construye dentro de esta app**, solo en localhost, no en Estrategia ni
+  en el Estudio (los números que sostienen la decisión están en `MODULO_EPISODIOS.md` §9).
+
+### 🔴 Miniaturas: el reparto de tareas es fijo
+**El diseño lo hace Google Stitch; la composición la hace un programa.** Yo no dibujo ni elijo
+tipografías. Stitch entrega un PNG 16:9 con el texto ya puesto y el tercio derecho vacío;
+`tools/miniatura-episodio.py` recorta a los conductores con RobustVideoMatting y los **incrusta**
+sobre ese diseño — sin rectángulo de foto, que es lo que Vic rechazó (*"me parece muy vulgar"*).
+
+- Vigente: `…/Detras del cartel/Miniaturas/MINIATURA_CAP01.jpg` (+ `_VISTA.jpg`, que la muestra
+  **al tamaño real de YouTube**: si a 360 px no se lee, no sirve). **Falta el OK de Vic.**
+- Todo lo descartado se movió a `Miniaturas/_trabajo/`. La carpeta estaba hecha un lío y Vic no
+  encontraba nada (*"yo no tengo idea, vos nos armaste, no sé dónde está"*).
+- ❌ **Impact y Arial Black quedan prohibidas** en esta marca: el estilo sale de las placas del
+  propio video — Helvetica fina, blanco, acento rojo, mucho aire.
+
+### Herramientas nuevas, registradas en la caja (`INDEX.json`)
+| id | Qué hace |
+|---|---|
+| `recortar-foto` | Recorta a una persona de una foto → PNG transparente (RVM, 0 tokens, MPS) |
+| `miniatura-podcast` | Candidatos del video → recorte → miniatura 1280×720 + vista de control |
+| `transcribir` (ya existía) | `tools/transcribir-episodio.py`: transcripción + `.srt` + texto |
+
+⚠️ **`nano_banana.py` sigue SIN PROBAR**: la clave de Gemini respondió HTTP 429 en los tres
+modelos. El plan Gemini Pro **no** da cuota de API. Por eso la miniatura se hizo sin IA generativa.
+
+---
+
 ## 🛡️ 28-11-2026 (noche) — CLOUDFLARE TURNSTILE: anti-spam de verdad en el formulario, ACTIVO
 
 Vic preguntó si valía la pena cerrar el único punto débil que quedó del lote de la tarde: el

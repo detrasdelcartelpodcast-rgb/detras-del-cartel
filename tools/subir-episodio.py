@@ -77,10 +77,51 @@ def motivo(r) -> str:
         return f'{r.status_code} {r.text[:200]}'
 
 
+def anotar(carpeta: Path, nuevo: dict):
+    """
+    Guarda lo de YouTube en publicacion.json SIN pisar el resto.
+
+    🔴 Se vuelve a LEER el archivo justo antes de escribir. El 10-12-2026 una subida de 2,4 GB
+    leyó el JSON al arrancar, tardó veinte minutos, y al terminar lo escribió entero con esa
+    copia vieja: se llevó puestos los textos que se habían terminado mientras tanto. Un
+    archivo que tarda minutos en escribirse no se puede guardar con lo que se leyó al empezar.
+    """
+    archivo = carpeta / 'publicacion.json'
+    datos = json.loads(archivo.read_text(encoding='utf8'))
+    datos.setdefault('youtube', {}).update(nuevo)
+    archivo.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding='utf8')
+
+
 def revisar(r, que: str):
     if r.status_code >= 400:
         raise SystemExit(f'❌ {que}: {motivo(r)}')
     return r.json() if r.text else {}
+
+
+# 🔴 CONTROL BLOQUEANTE: NADA A MEDIO ESCRIBIR SALE DEL ESTUDIO.
+# Vic, 10-12-2026, mirando el video ya subido: *"se dieron cosas entre paréntesis y cosas que
+# dicen borrador que quizás no se deben haber publicado"*. Tenía razón: subió con el texto de
+# relleno «(dos o tres líneas propias…)» y con los «[BORRADOR, sale de la escaleta…]» adentro
+# de la descripción. Confiar en acordarse no es un control. Esto frena la subida.
+# (Es la misma regla que ya rige en el resto del ecosistema: los rótulos entre paréntesis o
+# corchetes no se imprimen, y ningún agente afloja un umbral.)
+A_MEDIO_ESCRIBIR = ['[BORRADOR', 'BORRADOR,', '(dos o tres líneas', 'hay que redactarlo',
+                    'completar', 'PENDIENTE', 'XXX', 'TODO:', 'lo decidís vos']
+
+
+def frenar_si_esta_a_medias(campos: dict):
+    sucios = []
+    for nombre in ('titulo', 'descripcion'):
+        texto = campos.get(nombre, {}).get('valor') or ''
+        for marca in A_MEDIO_ESCRIBIR:
+            if marca.lower() in texto.lower():
+                sucios.append(f'{nombre}: «{marca}»')
+    if sucios:
+        raise SystemExit(
+            '🛑 NO se sube: el texto está a medio escribir.\n   ' + '\n   '.join(sucios) +
+            '\n\n   Esto sale publicado tal cual y lo lee cualquiera. Terminá el texto en\n'
+            '   ajustes.json (claves «resumen» y «respuestas»), volvé a correr\n'
+            '   publicacion-episodio.py y recién ahí subí.')
 
 
 class PasoFallido(Exception):
@@ -217,7 +258,8 @@ def agregar_a_lista(h, lista_id: str, video_id: str):
                       data=json.dumps({'snippet': {
                           'playlistId': lista_id,
                           'resourceId': {'kind': 'youtube#video', 'videoId': video_id}}}).encode())
-    revisar(r, 'agregando a la lista')
+    if r.status_code >= 400:
+        raise PasoFallido(f'en la lista: {motivo(r)}')
 
 
 # -------------------------------------------------------------------- main
@@ -226,6 +268,9 @@ def main():
     p.add_argument('--episodio', required=True)
     p.add_argument('--programar', help='Fecha de estreno «AAAA-MM-DD HH:MM» (hora de Buenos Aires). '
                                        'Sin esto queda privado sin fecha.')
+    p.add_argument('--solo-textos', action='store_true',
+                   help='El video ya está subido: sólo corrige título, descripción, capítulos '
+                        'y etiquetas. No toca el archivo ni la miniatura.')
     p.add_argument('--completar', action='store_true',
                    help='El video YA está subido: sólo rehace lo que faltó (miniatura, '
                         'subtítulos, lista). No vuelve a subir el archivo.')
@@ -242,6 +287,8 @@ def main():
         raise SystemExit(f'❌ No encuentro el video de {args.episodio} en {EPISODIOS}')
     miniatura = MINIATURAS / f'MINIATURA_CAP{numero}.jpg'
     srt = carpeta / 'subtitulos.srt'
+
+    frenar_si_esta_a_medias(yt)          # 🔴 antes de cualquier otra cosa
 
     estado = {'privacyStatus': 'private', 'selfDeclaredMadeForKids': False}
     if args.programar:
@@ -265,6 +312,27 @@ def main():
 
     h = {'Authorization': f'Bearer {acceso()}'}
 
+    if args.solo_textos:
+        # Los textos se corrigen cuantas veces haga falta sin volver a mandar el archivo: el
+        # video pesa 2,4 GB y la descripción pesa 2 KB. Es lo que hace que subir temprano y
+        # terminar los textos después no cueste nada.
+        video_id = (datos.get('youtube') or {}).get('video_id')
+        if not video_id:
+            raise SystemExit('❌ Ese episodio todavía no se subió.')
+        actual = revisar(requests.get(f'{API}/videos', headers=h, timeout=30,
+                                      params={'part': 'snippet,status', 'id': video_id}),
+                         'leyendo el video')['items'][0]
+        nuevo = {'id': video_id, 'snippet': {**actual['snippet'], **cuerpo['snippet']}}
+        revisar(requests.put(f'{API}/videos', timeout=60, params={'part': 'snippet'},
+                             headers={**h, 'Content-Type': 'application/json'},
+                             data=json.dumps(nuevo).encode()),
+                'corrigiendo los textos')
+        print(f'✅ Textos corregidos en https://youtu.be/{video_id}')
+        print(f'   título: {cuerpo["snippet"]["title"]}')
+        print(f'   descripción: {len(cuerpo["snippet"]["description"])} caracteres · '
+              f'{len(datos["capitulos"])} capítulos')
+        return
+
     if args.completar:
         video_id = (datos.get('youtube') or {}).get('video_id')
         if not video_id:
@@ -277,12 +345,8 @@ def main():
         print(f'✅ Video {video_id}')
         # 🔴 Se guarda ANTES de los pasos secundarios. Si algo falla después, el id ya quedó
         # anotado y nadie vuelve a subir 2,4 GB de más.
-        datos.setdefault('youtube', {}).update({
-            'video_id': video_id, 'url': f'https://youtu.be/{video_id}',
-            'subido': datetime.now().isoformat(timespec='seconds'),
-        })
-        (carpeta / 'publicacion.json').write_text(
-            json.dumps(datos, ensure_ascii=False, indent=2), encoding='utf8')
+        anotar(carpeta, {'video_id': video_id, 'url': f'https://youtu.be/{video_id}',
+                         'subido': datetime.now().isoformat(timespec='seconds')})
 
     # Cada paso se intenta por separado y lo que falle se anota, no corta el resto.
     faltaron = []
@@ -308,20 +372,13 @@ def main():
         paso('subtítulos', lambda: poner_subtitulos(h, video_id, srt))
 
     lista_id = lista_del_programa(h)
-    agregar_a_lista(h, lista_id, video_id)
-    print(f'   ✅ agregado a la lista «{LISTA}»')
-    marcar_como_podcast(h, lista_id)
+    if paso(f'agregado a la lista «{LISTA}»', lambda: agregar_a_lista(h, lista_id, video_id)):
+        marcar_como_podcast(h, lista_id)
 
-    datos.setdefault('youtube', {}).update({
-        'video_id': video_id,
-        'url': f'https://youtu.be/{video_id}',
-        'estreno': args.programar,
-        'estado': 'programado' if args.programar else 'privado',
-        'falta': faltaron,
-        'miniatura_puesta': hay_miniatura,
-    })
-    (carpeta / 'publicacion.json').write_text(json.dumps(datos, ensure_ascii=False, indent=2),
-                                              encoding='utf8')
+    anotar(carpeta, {'video_id': video_id, 'url': f'https://youtu.be/{video_id}',
+                     'estreno': args.programar,
+                     'estado': 'programado' if args.programar else 'privado',
+                     'falta': faltaron, 'miniatura_puesta': hay_miniatura})
     print(f'\n🔗 https://youtu.be/{video_id}  (privado: solo lo ves vos)')
     if faltaron:
         print(f'⚠️  Quedó sin: {", ".join(faltaron)}. Cuando se resuelva, correr lo mismo '

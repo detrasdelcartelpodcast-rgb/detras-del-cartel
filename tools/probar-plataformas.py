@@ -207,4 +207,43 @@ def t_sin_signos_de_ia():
 
 
 prueba('🔴 Nada publicado lleva comillas angulares ni raya larga', t_sin_signos_de_ia)
+
+
+# ───────────────────────────────────── nada a medio escribir sale publicado
+# El error del 10-12-2026: el CAP 01 subió a YouTube con «(dos o tres líneas propias…)» y con
+# «[BORRADOR, sale de la escaleta y hay que redactarlo]» adentro de la descripción.
+
+_rs = Path(__file__).parent / 'subir-episodio.py'
+_ss = importlib.util.spec_from_file_location('subir_episodio', _rs)
+_sub = importlib.util.module_from_spec(_ss)
+_ss.loader.exec_module(_sub)
+
+
+def _frena(campos):
+    try:
+        _sub.frenar_si_esta_a_medias(campos)
+        return False
+    except SystemExit:
+        return True
+
+
+def t_no_sube_con_marcas_de_borrador():
+    assert _frena({'descripcion': {'valor': 'Bla\n→ [BORRADOR, sale de la escaleta] bla'}}), \
+        'tiene que frenar una descripción con BORRADOR'
+    assert _frena({'descripcion': {'valor': '(dos o tres líneas propias: es lo primero…)'}}), \
+        'tiene que frenar el texto de relleno del resumen'
+    assert _frena({'titulo': {'valor': 'Episodio PENDIENTE de título'}}), \
+        'también mira el título'
+
+
+def t_deja_pasar_un_texto_terminado():
+    bueno = {'titulo': {'valor': '#1 · La decisión del precio | Detrás del Cartel'},
+             'descripcion': {'valor': 'Solo se vende el 4% de las propiedades por mes en CABA.\n'
+                                      '0:00 El dato\n"Firmé una autorización exclusiva."\n'
+                                      '→ El plazo es normal; el problema es la falta de reportes.'}}
+    assert not _frena(bueno), 'un texto terminado tiene que poder subir'
+
+
+prueba('🔴 No se sube nada con marcas de borrador ni texto de relleno', t_no_sube_con_marcas_de_borrador)
+prueba('Un texto terminado sí pasa el control', t_deja_pasar_un_texto_terminado)
 print(f'{ok} pruebas OK (todo)')

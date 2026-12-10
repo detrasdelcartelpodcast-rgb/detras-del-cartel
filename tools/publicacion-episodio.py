@@ -254,8 +254,14 @@ def anclar(bloques, tramos):
 
 
 def hhmmss(s: int) -> str:
+    """
+    Los minutos SIEMPRE con dos dígitos. Vic (10-12-2026), mirando la descripción ya subida:
+    mezclar «0:00» con «14:27» deja la lista despareja; con «00:00» y «14:27» los capítulos
+    quedan alineados en columna y se leen de un vistazo.
+    YouTube acepta las dos formas: lo único que exige es que el primero sea cero.
+    """
     h, m, g = s // 3600, (s % 3600) // 60, s % 60
-    return f'{h}:{m:02d}:{g:02d}' if h else f'{m}:{g:02d}'
+    return f'{h}:{m:02d}:{g:02d}' if h else f'{m:02d}:{g:02d}'
 
 
 def main():
@@ -328,6 +334,17 @@ def main():
                   'transcripción. Nada se publica sin el OK de Vic.'),
     }
     salida = carpeta / 'publicacion.json'
+    # 🔴 Lo de YouTube (id del video, enlace, fecha de estreno) NO se vuelve a calcular acá:
+    # lo escribe `subir-episodio.py` cuando sube. Si este programa reescribe el archivo entero
+    # se lo lleva puesto, y la pantalla vuelve a ofrecer «subir» un episodio que ya está
+    # arriba: el próximo clic serían 2,4 GB duplicados (pasó el 10-12-2026).
+    if salida.exists():
+        try:
+            previo = json.loads(salida.read_text(encoding='utf8'))
+            if previo.get('youtube'):
+                datos['youtube'] = previo['youtube']
+        except Exception:
+            pass
     salida.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding='utf8')
 
     print(f'✅ {salida}')

@@ -27,9 +27,52 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 import requests
 
-CLIENTE_DESDE = os.path.expanduser('~/.google-ga4-token.json')   # de ahí sale el cliente OAuth
+# 🔴 CREDENCIAL PROPIA DEL PODCAST, no la de InmoValue (Vic, 10-12-2026, al ver la pantalla
+# de Google: *"no quedó bien, porque me mezcla InmoValue Analytics con Detrás del Cartel"*).
+# Tenía razón, y había un problema peor que el nombre:
+#   · El nombre que muestra Google («para ir a X») sale de la PANTALLA DE CONSENTIMIENTO DEL
+#     PROYECTO, no de la credencial. Reusando el proyecto de Analytics, la cuenta del podcast
+#     le daría permiso de subir videos a una app llamada «InmoValue Analytics».
+#   · Y si el proyecto está en estado «Testing», Google hace que el permiso VENZA A LOS 7
+#     DÍAS. Sólo «In production» da un permiso que no vence.
+# Por eso: proyecto propio del podcast, consentimiento con su nombre, y en producción.
+CLIENTE = os.path.expanduser('~/.detrasdelcartel-oauth-client.json')
 DESTINO = os.path.expanduser('~/.youtube-podcast-token.json')
 PUERTO = 8736                                                    # 8735 lo usa el de métricas
+
+COMO_CREARLO = """
+❌ Falta la credencial propia del podcast: ~/.detrasdelcartel-oauth-client.json
+
+Se crea una sola vez, es gratis y son unos minutos. 🔴 Hacelo logueado con la cuenta DEL
+PODCAST (detrasdelcartelpodcast@gmail.com), no con la de InmoValue:
+
+ 1. Proyecto nuevo:  https://console.cloud.google.com/projectcreate
+    Nombre: «Detras del Cartel»
+
+ 2. Habilitar la API:  APIs y servicios → Biblioteca → «YouTube Data API v3» → Habilitar
+
+ 3. Pantalla de consentimiento:  APIs y servicios → Pantalla de consentimiento OAuth
+    · Tipo: Externo
+    · Nombre de la app: «Detras del Cartel»   ← ESTE es el nombre que vas a ver al autorizar
+    · Correo de asistencia y de contacto: el del podcast
+    · 🔴 Estado de publicación: «PUBLICAR APP» (In production).
+      Si queda en «Testing», el permiso se vence a los 7 días y hay que rehacerlo cada semana.
+      Va a decir que la app no está verificada: está bien, es tuya y la usás vos solo.
+
+ 4. Credencial:  APIs y servicios → Credenciales → Crear credenciales →
+    ID de cliente de OAuth → Tipo: «Aplicación de escritorio» → Crear.
+    Descargá el JSON.
+
+ 5. Guardalo acá con este comando (cambiá la ruta por la del archivo que bajaste):
+
+    python3 -c "import json,os,sys; d=json.load(open(sys.argv[1]))['installed']; \\
+      p=os.path.expanduser('~/.detrasdelcartel-oauth-client.json'); \\
+      fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600); \\
+      os.fdopen(fd,'w').write(json.dumps({'client_id':d['client_id'],'client_secret':d['client_secret']})); \\
+      print('guardado en',p)" ~/Downloads/client_secret_XXXX.json
+
+ 6. Volvé a correr esto.
+"""
 
 # youtube.upload: subir el video · youtube: miniatura, lista de reproducción y marcarla como
 # podcast · youtube.force-ssl: cargar los subtítulos (captions.insert lo exige).
@@ -41,9 +84,9 @@ PERMISOS = [
 
 
 def main():
-    if not os.path.exists(CLIENTE_DESDE):
-        raise SystemExit(f'❌ No encuentro {CLIENTE_DESDE}, que es de donde sale el cliente OAuth.')
-    with open(CLIENTE_DESDE) as f:
+    if not os.path.exists(CLIENTE):
+        raise SystemExit(COMO_CREARLO)
+    with open(CLIENTE) as f:
         base = json.load(f)
     client_id, client_secret = base['client_id'], base['client_secret']
     proyecto = client_id.split('-')[0]

@@ -152,8 +152,16 @@ def _spotify(c: dict) -> dict:
             '<a href="https://detrasdelcartel.com">detrasdelcartel.com</a>',
         ]), 'nota': 'HTML básico (p, br, listas, enlaces https). 🔴 SIN los minutos de los '
                     'capítulos: acá no crean hipervínculos y sólo ensucian'},
+        # 🔴 SPOTIFY USA DOS IMÁGENES, no una. Lo descubrimos subiendo el CAP 01 el
+        # 10-12-2026: al cambiar el audio por el video apareció una sección nueva.
         'imagen': {'valor': c['imagenes']['cuadrada'],
-                   'nota': 'portada cuadrada del episodio (si falta, hereda la del programa)'},
+                   'nota': 'PORTADA cuadrada del episodio. Es la que viaja por el RSS: la que '
+                           'ven Apple, Pocket Casts y el resto. Si falta, hereda la del programa'},
+        'miniatura_del_video': {
+            'valor': c['imagenes']['rectangular'],
+            'nota': 'La tapa del VIDEO dentro de Spotify, 16:9. Sólo aparece si el episodio se '
+                    'sube como video. Es la misma que la de YouTube, a propósito: el que te ve '
+                    'en un lado y te busca en el otro tiene que reconocerte'},
         'temporada': {'valor': 1},
         'numero_de_episodio': {'valor': int(c['episodio'])},
         'explicito': {'valor': 'No'},
@@ -203,14 +211,21 @@ PLATAFORMAS = [
         'imagen': 'cuadrada',
         'publica': 'a_mano',
         'estado': 'No existe API pública para publicar: se sube a mano. Acá abajo está todo '
-                  'listo para copiar y pegar.',
+                  'listo para copiar y pegar. 🔴 Subir el VIDEO, no el audio: Spotify lo '
+                  'muestra como video y manda la versión de audio por el RSS a todas las '
+                  'demás plataformas.',
         'pasos': [
             'Entrar a creators.spotify.com con «Continuar con Google» (la cuenta del podcast; '
             'no tiene contraseña propia de Spotify). 🔴 Apagar la traducción de Chrome: rompe '
             'el botón Siguiente y muestra «Algo salió mal».',
-            'Nuevo episodio → subir el audio o el video del capítulo.',
-            'Pegar el título y la descripción de acá arriba. Cargar la portada CUADRADA del '
-            'episodio (PORTADA_CAPNN.jpg), temporada 1 y el número de episodio.',
+            '🔴 Nuevo episodio → subir el MP4, no el MP3. La documentación de Spotify dice '
+            'que el video se entrega como video EN Spotify y como audio por RSS en todas las '
+            'demás plataformas: subiendo el video se tienen las dos cosas.',
+            'Pegar el título y la descripción de acá arriba (CON los minutos: Spotify avisa '
+            '«Timestamps detected» y los usa como capítulos).',
+            'DOS imágenes: la portada CUADRADA del episodio (PORTADA_CAPNN.jpg) y, abajo, la '
+            'MINIATURA 16:9 del video (MINIATURA_CAPNN.jpg, la misma de YouTube). Temporada 1 '
+            'y el número de episodio, enteros sin cero adelante.',
             'Publicar, o programar la fecha con su propio calendario.',
             '🔴 Con el PRIMER episodio el programa se hace público y nace el feed RSS: '
             'Configuración → Disponibilidad → Distribución RSS. Ese enlace es el que necesita '

@@ -79,10 +79,11 @@ export const siteConfig = {
       name: "Spotify",
       tipo: "escuchar",
       badge: "ESCUCHALO",
-      // 28-11-2026: volvió a "PRÓXIMAMENTE" (igual que Apple Podcasts) — se verificó en vivo
-      // que el enlace pegado el 21-09 da 404 todavía. Pegar el real (Compartir → Copiar
-      // enlace) el día que el programa sea público en Spotify.
-      url: "",
+      // ✅ 10-12-2026: el programa se hizo público al publicar el CAP 01 y el enlace abre.
+      // Verificado en el navegador de Vic: muestra «Detrás del Cartel», los dos conductores,
+      // la descripción y el episodio. Es el del PROGRAMA, no el del capítulo: así el botón
+      // sigue sirviendo cuando haya diez episodios.
+      url: "https://open.spotify.com/show/1ksoLOg5L9V1VlKSNnZz2b",
     },
     {
       id: "youtube",

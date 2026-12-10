@@ -266,17 +266,16 @@ def marcar_como_podcast(h, lista_id: str):
     if r.status_code >= 400:
         print(f'   ⚠️  no se pudo marcar como podcast: {motivo(r)}')
         if 'recondition' in r.text:
-            # 🔴 NO SABEMOS CUÁL ES LA CONDICIÓN, y conviene decirlo así en vez de inventar.
-            # El 10-12-2026 se probó con la lista pública, con imagen propia (la documentación
-            # dice que la imagen es el requisito) y con el episodio ya público y procesado.
-            # Las tres condiciones cumplidas y YouTube sigue devolviendo «Precondition check
-            # failed» sin decir cuál. Primero supuse que era la imagen: era una suposición y
-            # estaba equivocada.
-            print('      YouTube no dice cuál es la condición que falta, y probamos con la '
-                  'lista pública,\n      con imagen y con el episodio ya público. Es el único '
-                  'paso del circuito que hoy\n      no sale por API: se hace una vez desde '
-                  'Studio → Contenido → Playlists →\n      «Detrás del Cartel» → Configurar '
-                  'como podcast. Después no hay que volver a tocarlo.')
+            # 🔴 LA CONDICIÓN ES LA IMAGEN CUADRADA. La referencia de errores de la API:
+            # failedPrecondition al habilitar status.podcastStatus en una lista que NO tiene
+            # imagen CUADRADA. La de la lista sale de la miniatura del primer video, que es
+            # 16:9. Y la API no tiene método para subirle una imagen a una lista, así que
+            # esto no se puede resolver desde acá por diseño, no por un error nuestro.
+            print('      Falta la imagen CUADRADA de la lista: la que tiene sale de la '
+                  'miniatura del\n      video y es 16:9. La API no permite subirle una imagen '
+                  'a una lista.\n      Se hace UNA vez: Studio → Contenido → pestaña Podcasts '
+                  '→ convertir\n      «Detrás del Cartel» en podcast y subir la portada '
+                  'cuadrada del programa.')
         return
     print('   lista marcada como podcast (entra en YouTube Music)')
 

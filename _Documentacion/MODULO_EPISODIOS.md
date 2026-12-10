@@ -391,10 +391,20 @@ subtitulados de YouTube se ponen arriba»*.
 ⚠️ No está en la documentación de YouTube: si algún día cambian el reproductor, esto deja de
 funcionar sin avisar. Mirarlo cuando se suba un episodio nuevo.
 
-🔴 **Lo único que NO sale por API: marcar la lista como podcast.** Devuelve «Precondition
-check failed» sin decir cuál, y se probó con la lista pública, con imagen propia y con el
-episodio público. Se hace una vez desde **Studio → Contenido → Playlists → «Detrás del
-Cartel» → Configurar como podcast**. Es lo que lo mete en YouTube Music.
+🔴 **Lo único que NO sale por API: marcar la lista como podcast.** Y ya sabemos por qué.
+
+La referencia de errores de la API lo dice: `failedPrecondition` ocurre al habilitar
+`status.podcastStatus` en **una lista que no tiene una imagen CUADRADA**. La imagen de la
+lista sale de la miniatura del primer video, que es 16:9. Por eso fallaba aunque la lista
+fuera pública, tuviera video y tuviera imagen: tenía imagen, pero rectangular.
+
+**Y la API no lo puede arreglar: no existe método para subirle una imagen a una lista.** Se
+hace una vez desde **Studio → Contenido → pestaña Podcasts → convertir «Detrás del Cartel»
+en podcast**, y ahí YouTube pide la imagen cuadrada. Se sube la **portada del programa**
+(`portada-podcast-2000x2000-margen.jpg`), la misma de Spotify y Apple: que te reconozcan
+igual en los tres lados no es un detalle.
+
+Es lo que lo mete en YouTube Music, con descarga y reproducción en segundo plano sin Premium.
 
 ### 🔴 Las tres imágenes se miran EN LA APP (10-12-2026)
 Vic apretó «Miniatura», se generaron dos archivos y no vio ninguno: *«pensando que iba a

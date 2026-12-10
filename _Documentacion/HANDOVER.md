@@ -1,15 +1,26 @@
-## 🚀 10-12-2026 — EL CAPÍTULO 1 ESTÁ PUBLICADO. CIRCUITO COMPLETO Y PROBADO
+## 🚀 10-12-2026 (CIERRE DEL DÍA) — CAP 01 PUBLICADO EN LAS TRES PLATAFORMAS
 
 **Si retomás acá y no sabés nada: leé `MODULO_EPISODIOS.md` §7.** Es el procedimiento entero,
 paso por paso, escrito después de hacerlo de verdad. Lo de abajo son sólo las conclusiones.
 
-### Dónde está publicado
+### Dónde está publicado — las tres encendidas
 | | |
 |---|---|
-| YouTube | https://youtu.be/6RlbgN5UPXs · público, HD, con miniatura, 8 capítulos y subtítulos |
-| Spotify | https://open.spotify.com/show/1ksoLOg5L9V1VlKSNnZz2b · con VIDEO, portada propia e índice |
-| La web | muestra el episodio solo; los botones de YouTube y Spotify encendidos |
-| Apple | ⏳ **pendiente**: falta pegar el feed RSS en Connect. Del 24-12 al 1-1 demora |
+| YouTube | https://youtu.be/6RlbgN5UPXs · público, HD, miniatura propia, 8 capítulos, subtítulos arriba |
+| | La lista «Detrás del Cartel» quedó **marcada como podcast** (`podcastStatus: enabled`) |
+| Spotify | https://open.spotify.com/show/1ksoLOg5L9V1VlKSNnZz2b · con VIDEO, portada cuadrada, miniatura 16:9 e índice con minutos |
+| Apple | https://podcasts.apple.com/podcast/id6845735157 · alta por RSS aprobada el **mismo día** |
+| La web | detrasdelcartel.com · **los tres botones encendidos**, ningún «PRÓXIMAMENTE» |
+
+🔴 **Normal y no hay nada que hacer:** el buscador de Apple todavía no lo encuentra y la ficha
+dice «Episodios: 0». Apple relee el RSS cada varias horas e indexa en días. Verificado el mismo
+día que el RSS de Spotify entrega **audio/mpeg de 21,7 MB**: subiendo el MP4 a Spotify, el audio
+para Apple y el resto lo genera Spotify solo. No hay que subir nada aparte.
+
+### Cadencia (Vic, 10-12, manda sobre lo que decía el RUNBOOK)
+**Uno cada 15 días**, no los tres juntos. El CAP 01 salió el 10-12 → el CAP 02 va cerca del
+25-12. ⚠️ Apple demora los programas nuevos del 24-12 al 1-1, pero eso es sólo para altas: un
+episodio de un programa ya aprobado entra igual.
 
 ### 🔴 Las ocho cosas que aprendimos a los golpes (todas ya en código)
 1. **Manda el audio, no la escaleta.** La escaleta decía 96 %, el video dice 95 %; decía 15 %,
@@ -28,9 +39,14 @@ paso por paso, escrito después de hacerlo de verdad. Lo de abajo son sólo las 
    los nombres. No está documentado por YouTube; se probó y funciona.
 
 ### Lo que NO sale por API, y por qué
-- **Marcar la lista de YouTube como podcast.** Devuelve «Precondition check failed» sin decir
-  cuál; se probó con la lista pública, con imagen y con el episodio público. Se hace con un
-  clic en Studio, una vez.
+- **Marcar la lista de YouTube como podcast.** `playlists.update` con `status.podcastStatus`
+  devuelve `failedPrecondition` sin decir cuál falta. 🔴 **Resuelto: la lista necesita una
+  imagen CUADRADA.** Está en la referencia de errores de la API, no en la guía. La imagen de
+  lista que YouTube hereda del primer video es 16:9 y por eso nunca alcanzaba. Se carga una
+  portada cuadrada desde Studio y recién ahí acepta. Hecho y verificado: `podcastStatus: enabled`.
+  🔴 Antes de resolverlo afirmé dos veces una causa equivocada; lo destrabó Vic mandándome a
+  buscar en los foros. **Si un error de API no dice la causa, se busca la referencia de errores,
+  no se adivina.**
 - **Publicar en Spotify.** No existe API pública. Por eso la app deja todo listo para pegar.
 
 ### Cuentas e infraestructura
@@ -41,13 +57,48 @@ paso por paso, escrito después de hacerlo de verdad. Lo de abajo son sólo las 
 - Credenciales en el home con permisos 600: `~/.detrasdelcartel-oauth-client.json` y
   `~/.youtube-podcast-token.json`. Nunca en el repo, nunca impresas.
 
-### Pendiente para el capítulo 2
-1. Elegir la miniatura: `2 AÑOS / y nadie habla` u `NADIE / quiere decirlo primero`
-   (en `Miniaturas/_trabajo/CAP02/`).
-2. Aprobar los títulos propuestos del 2 y el 3.
-3. Los textos del 2 y el 3 (resumen y respuestas) en sus `ajustes.json`.
-4. CAP 03, minuto 4:32: la transcripción dice «Parecía Cambosa» y nadie sabe qué palabra es.
-5. El alta en Apple, que es lo único con fecha.
+### 🍏 Apple: lo que hay que saber (hecho el 10-12, no se repite nunca más)
+- **El alta es por RSS y una sola vez**: el feed lo genera Spotify
+  (Configuración → Disponibilidad → Distribución RSS) y se pega en Podcasts Connect.
+- **No lleva banner.** Es la única de las tres. El degradado oscuro del fondo lo **calcula
+  Apple** con los colores de la portada cuadrada; no hay campo ni archivo que subir. Lo único
+  que se controla es la portada.
+- **Una sola categoría.** El panel deja marcar una (quedó **Business**), aunque la
+  documentación hable de tres. Vic: *«es importante para con quién me va a comparar o a quién
+  se lo va a recomendar»*.
+- **«Este programa no incluye contenido de terceros»** va marcado: el jingle y la música son
+  propios o de biblioteca, no hay material de otro.
+- **El enlace de la web va SIN país**: `podcasts.apple.com/podcast/id6845735157`. Con `/ar/`
+  fijo, el que entra desde afuera cae en una tienda que no es la suya.
+- Cuenta del alta: el Apple ID del podcast (el mail del programa), **no** el personal de Vic.
+
+### 📺 El reproductor de la web se agrandó (10-12)
+Vic lo veía con poca definición. YouTube sirve la resolución según el tamaño de la caja: a
+764 px entregaba 720p. Con `lg:-mx-16 xl:-mx-24` la tarjeta pasó a **974 px** en escritorio y
+ahí entrega 1080p. **En el celular no cambió nada** (sigue en ~322 px): las clases son sólo de
+escritorio. Se hizo con el sitio sin tráfico, a pedido de Vic.
+
+### 🔴 La lección más cara del día: investigar una plataforma NO alcanza
+Cuatro cosas que la investigación daba por ciertas y el panel real desmintió: los minutos SÍ
+van en Spotify, van DOS imágenes y no una, se sube el VIDEO y no el audio, y las categorías son
+una y no tres. Vic: *«esto con la investigación así no me lo decís»*. `INVESTIGACION_PLATAFORMAS.md`
+arranca ahora con ese aviso: **lo investigado es un borrador hasta que se ve el panel**.
+
+### Pendiente — lo que queda abierto al cerrar el chat
+1. **Miniatura del CAP 02**: elegir entre `2 AÑOS / y nadie habla` y `NADIE / quiere decirlo
+   primero` (las dos armadas y probadas en `Miniaturas/_trabajo/CAP02/`). **Decide Vic.**
+2. **Aprobar los títulos** del 2 y el 3:
+   · `Nadie quiere decirlo primero: la casa heredada | Detrás del Cartel #2`
+   · `El 70% vende para comprar: la operación simultánea | Detrás del Cartel #3`
+3. **Los textos del 2 y el 3** (resumen y respuestas) en sus `ajustes.json`.
+4. **CAP 03, minuto 4:32**: la transcripción dice «Parecía Cambosa» y nadie sabe qué palabra es.
+   Hasta saberlo no se corrige (se agrega a `CORRECCIONES` en `transcribir-episodio.py`).
+5. 🔴 **Licencia del jingle (Suno)**: confirmar si la cuenta era **paga** cuando se generó. En
+   el plan gratuito el uso comercial no está permitido y pagar después **no lo arregla hacia
+   atrás**. Si era gratuita, hay que rehacerlo antes de seguir publicando. Registrado para
+   revisar el 15-12.
+6. Opcional, para cuando haga falta: páginas por episodio (`/ep/N`) — habilitan los botones de
+   compartir y el SEO por capítulo; LinkedIn como cuarta plataforma en `plataformas.py`.
 
 ---
 

@@ -18,12 +18,20 @@
 - **Ocultar todo rápido:** `siteConfig.sitio.publicarCompleto = false` en `src/App.jsx` y push.
 
 ## Subir un episodio nuevo (Vic)
-1. YouTube Studio → Crear → Subir video. **Horizontal 16:9, Público** (no listado o privado NO aparecen en la web).
-2. **Título:** `#N · Título del episodio` (la web muestra "Nº N").
-3. **Descripción:** ARRIBA, 2 líneas propias del episodio (son el resumen que muestra la web); DEBAJO, el texto fijo del canal (se pre-carga solo).
-4. "¿Es para niños?": No. Miniatura personalizada (requiere teléfono verificado).
-5. En ~5 min aparece en la web como "Último episodio"; el anterior pasa a "Episodios anteriores".
-6. Para sacar uno de la web: pasarlo a **Privado** o No listado (tarda hasta ~5 min).
+🔴 **DEROGADO el 10-12-2026. El procedimiento entero está en `MODULO_EPISODIOS.md` §7** y se
+hace desde la pantalla 🎬 Episodios de `localhost:5173`, no a mano en Studio.
+
+Lo que cambió respecto de lo que decía acá:
+- **Ya no se sube a mano**: el botón sube por la API de YouTube (video, miniatura, subtítulos,
+  capítulos y lista), y queda **privado** hasta mirarlo. Nada de arrastrar archivos a Studio.
+- **El título va con el gancho adelante y el número al final**: `El 95% no se vende: la decisión
+  del precio | Detrás del Cartel #1`. El `#N · ` adelante se comía el dato en el celular.
+- **La descripción la arma `tools/plataformas.py`**, una versión por plataforma, y hay un freno
+  que corta la subida si quedó algo a medio escribir.
+- **Cadencia: uno cada 15 días** (Vic, 10-12). No salen los tres juntos.
+
+Sigue valiendo: la web lee el canal y muestra los **públicos**; aparece en ~5 min; para sacar
+uno de la web se lo pasa a Privado o No listado.
 
 ## Cuentas y variables
 - **GitHub** `detrasdelcartelpodcast-rgb` (SSH `github-cartel`), **Vercel** equipo `detrasdelcartel`, **Google Cloud** proyecto `detras-del-cartel`, **Supabase** proyecto `detras-del-cartel` (`wdvvsrikmyorfiimqrkk`).
@@ -43,7 +51,27 @@ Operación, variables, seguridad y pendientes: **`MODULO_CONSULTAS.md`**. Lo mí
 son los que tienen fecha pasada; nada se borra (papelera con restaurar); todo se baja a Excel.
 - **Rotar una clave:** ver `SEGURIDAD.md` → "Si se compromete la clave", y `MODULO_CONSULTAS.md` para las de Supabase.
 
-## 🚀 DÍA DE LANZAMIENTO (paso a paso, en este orden)
+## 🚀 DÍA DE LANZAMIENTO — ✅ HECHO EL 10-12-2026
+**Las tres plataformas están encendidas y el CAP 01 publicado en las tres.** Esta lista queda
+como registro; para publicar un episodio se usa `MODULO_EPISODIOS.md` §7.
+
+| | |
+|---|---|
+| YouTube | https://youtu.be/6RlbgN5UPXs · lista marcada como podcast |
+| Spotify | https://open.spotify.com/show/1ksoLOg5L9V1VlKSNnZz2b |
+| Apple | https://podcasts.apple.com/podcast/id6845735157 (alta aprobada el mismo día) |
+| Web | detrasdelcartel.com · los tres botones conectados |
+
+Diferencias entre lo que decía este plan y lo que pasó de verdad:
+- En Spotify se sube el **MP4, no el audio**: Spotify entrega video ahí y **genera el audio**
+  para el RSS (verificado: `audio/mpeg`, 21,7 MB). No hay que subir un MP3 a ningún lado.
+- Spotify pide **dos imágenes** (portada cuadrada + miniatura 16:9), no una.
+- **Los minutos SÍ van** en la descripción de Spotify: los convierte en capítulos.
+- Apple deja marcar **una sola categoría** (quedó Business) y **no tiene banner**.
+- El enlace de Apple en la web va **sin país**, no `/ar/`.
+
+<details><summary>El plan original, tal como estaba escrito</summary>
+
 **Antes:** tener 2-3 episodios (o un tráiler) grabados; Daniel valida bios/"Juntos"/Mito.
 1. **Spotify for Creators** (`creators.spotify.com/home` → "Continuar con Google"): subir el/los episodio(s) (audio; video opcional) y publicar (o PROGRAMAR la fecha). El programa se hace público y nace el feed RSS. Sin traducción de Chrome.
 2. **Feed RSS:** https://creators.spotify.com/pod/show/1ksoLOg5L9V1VlKSNnZz2b/podcast/distribution → copiar la dirección del feed.
@@ -54,7 +82,13 @@ son los que tienen fecha pasada; nada se borra (papelera con restaurar); todo se
 7. **Lanzamiento público:** quitar `noindex` (meta en `index.html`, `public/robots.txt`, header `X-Robots-Tag` en `vercel.json`) y redeployar; hacer pública la cuenta de Instagram y cargar la bio; conectar el dominio (sección de abajo) y actualizar bios y banner con `detrasdelcartel.com`; repetir `/security-review`.
 8. **Registrar** en HANDOVER, neurona del Brain y memoria.
 
-## Conectar el dominio `detrasdelcartel.com` (pendiente)
+</details>
+
+## Conectar el dominio `detrasdelcartel.com` — ✅ HECHO
+El sitio responde en `https://detrasdelcartel.com`, abierto a los buscadores desde el 28-11
+(sin `noindex` y sin `X-Robots-Tag`; `/consultas` sigue fuera del índice). Los pasos quedan
+escritos por si hay que repetirlos.
+
 1. Vercel → proyecto → Settings → Domains → agregar `detrasdelcartel.com` (y `www`). Vercel muestra los registros DNS exactos.
 2. Hostinger → Dominios → DNS / zona DNS: reemplazar los registros del "dominio estacionado" (A del dominio y CNAME de `www`) por los que indicó Vercel. El dominio no tiene MX (no se corta ningún correo).
 3. Esperar la propagación (minutos a horas) y verificar HTTPS. Los headers de `vercel.json` aplican igual.

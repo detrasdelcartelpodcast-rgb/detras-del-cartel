@@ -44,13 +44,15 @@ para cualquier plataforma que se agregue después: se le da el feed y listo.
 están respaldados por iCloud y duplicarlos solo desordena. Las herramientas los leen donde están.
 En el repositorio vive solo el código.
 
-### Estado al 10-12-2026
+### Estado al cerrar el 10-12-2026
 
-| Episodio | Tema eje (de la escaleta) | Duración real | Subtítulos |
-|---|---|---|---|
-| CAP 01 | La decisión del precio y por qué el 96% no vende | 22:39 | transcripto (649 tramos) |
-| CAP 02 | La herencia familiar: tres hermanos y una casa | 19:27 | — |
-| CAP 03 | Vender para comprar: la operación simultánea | 24:03 | — |
+| Episodio | Tema eje | Duración | Transcripción | Publicado |
+|---|---|---|---|---|
+| CAP 01 | La decisión del precio y por qué el 95% no vende | 22:39 | ✅ corregida | ✅ YouTube · Spotify · Apple · web |
+| CAP 02 | La herencia familiar: tres hermanos y una casa | 19:27 | ✅ corregida | ⏳ falta miniatura, título y textos |
+| CAP 03 | Vender para comprar: la operación simultánea | 24:03 | ✅ corregida | ⏳ falta título y textos |
+
+**Sale uno cada 15 días** (Vic, 10-12). El 01 salió el 10-12 → el 02 va cerca del 25-12.
 
 Los tres: 1920×1080, 60 fps, audio AAC estéreo 44 kHz, **sin subtítulos embebidos**.
 
@@ -189,7 +191,11 @@ como «la app» es la pantalla 🎬 Episodios de `localhost:5173` (barra flotant
 - **Canal verificado por teléfono** en `youtube.com/verify`. Sin eso YouTube rechaza las
   miniaturas propias con un 403. Ya hecho.
 - **La lista del programa marcada como podcast:** Studio → Contenido → Playlists → «Detrás del
-  Cartel» → Configurar como podcast. Es lo único del circuito que NO sale por API.
+  Cartel» → Configurar como podcast. Es lo único del circuito que NO sale por API. Ya hecho.
+  🔴 Por API devuelve `failedPrecondition`: **la lista necesita una imagen CUADRADA** (está en
+  la referencia de errores, no en la guía). La que YouTube hereda del primer video es 16:9 y
+  por eso nunca alcanza. Verificado: con la portada cuadrada cargada, `podcastStatus: enabled`.
+- **El alta en Apple por RSS** (Paso 6). Hecha el 10-12: `id6845735157`.
 
 ### Paso 1 — El material (todo en la app)
 | Botón | Qué hace | Hace falta antes |
@@ -271,10 +277,34 @@ Se actualiza sola: lee el canal de YouTube cada pocos minutos y muestra los epis
 No hay que tocar nada **salvo** que cambie un enlace de plataforma (`src/App.jsx`,
 `siteConfig.channels`).
 
-### Paso 6 — Apple, una sola vez en la vida
+### Paso 6 — Apple, una sola vez en la vida ✅ HECHO el 10-12-2026
+**Ya está: `podcasts.apple.com/podcast/id6845735157`.** Queda escrito por si alguna vez hay que
+rehacerlo o dar de alta otro programa.
+
 Con el primer episodio publicado en Spotify nace el feed RSS: **Configuración → Disponibilidad
-→ Distribución RSS**. Ese enlace se pega en Apple Podcasts Connect → Añadir programa → con un
-feed RSS. Tarda unos días. ⚠️ Del 24-12 al 1-1 Apple demora los programas nuevos.
+→ Distribución RSS** (`anchor.fm/s/…/podcast/rss`). Ese enlace se pega en Apple Podcasts
+Connect → Añadir programa → con un feed RSS. Se aprobó **el mismo día**, no los «varios días»
+que dice la documentación. ⚠️ Del 24-12 al 1-1 Apple demora las **altas nuevas**; un episodio
+de un programa ya aprobado entra igual.
+
+Lo que pide el panel y no estaba en la investigación:
+- **Una sola categoría** (quedó **Business**), aunque la documentación hable de hasta tres.
+  Define con quién te compara y a quién te recomienda: no es un trámite.
+- **«Este programa no incluye contenido de terceros»**: marcado. El jingle y la música son
+  propios o de biblioteca.
+- **No hay banner.** El fondo oscuro lo genera Apple con los colores de la portada cuadrada.
+  No existe campo ni archivo. Lo único que se controla es la portada.
+- Se da de alta con el **Apple ID del podcast**, no con el personal.
+
+Después del alta, por unos días: el buscador de Apple no lo encuentra y la ficha dice
+«Episodios: 0». Es indexación, no un error. **No se toca nada.**
+
+🔴 **El audio lo genera Spotify.** Verificado sobre el feed real: entrega `audio/mpeg` de
+21,7 MB aunque lo que se subió fue el MP4. No hay que subir un MP3 a ningún lado.
+
+**El botón de la web** (`src/App.jsx`, `siteConfig.channels`) va con la URL **sin país**:
+`https://podcasts.apple.com/podcast/id6845735157`. Apple redirige a cada visitante a su tienda;
+con `/ar/` o `/us/` fijo, el de afuera ve una tienda que no es la suya.
 
 ---
 
@@ -290,7 +320,14 @@ feed RSS. Tarda unos días. ⚠️ Del 24-12 al 1-1 Apple demora los programas n
       4%, el resto es el 96%, no el 95%. La escaleta dice 4% / 96%; al grabar salió 4% / 95%.
       **Lo detectó Vic el 10-12.** Como el video no se vuelve a editar, la miniatura dice **95%**,
       que es lo que se escucha. Si alguna vez se rehace el hook, va 96%.
-- [ ] Parametrizar el canal en `publicar_youtube.py` + crear el perfil de Chrome del podcast (paso de Vic: el login).
+- [x] **Autorizada la cuenta del podcast en YouTube con permiso de subida** (10-12). El botón
+      sube por API; ya no se abre Studio. Google Cloud propio del podcast, app en producción.
+      Queda sin efecto lo del perfil de Chrome y el robot de navegador: no se usa ninguno.
+- [x] **Alta en Apple Podcasts** (10-12, aprobada el mismo día): `id6845735157`. §7 Paso 6.
+- [x] **Lista de YouTube marcada como podcast** (10-12): pedía imagen cuadrada.
+- [ ] 🔴 **Licencia del jingle (Suno)**: confirmar si la cuenta era **paga** cuando se generó.
+      En el plan gratuito el uso comercial no está permitido y pagar después no lo arregla
+      hacia atrás. Si era gratuita, hay que rehacer el jingle. **Revisar el 15-12.**
 - [x] **Miniatura del CAP 01** — hecha el 10-12 (`Miniaturas/MINIATURA_CAP01.jpg`), **a la espera
       del OK de Vic**. Procedimiento y herramienta cerrados (§10).
 - [x] **Miniatura del CAP 03**: `70%` / «vende para comprar» — el dato está dicho textual en
@@ -309,8 +346,14 @@ feed RSS. Tarda unos días. ⚠️ Del 24-12 al 1-1 Apple demora los programas n
       (las de la sección 6); **falta todo lo de AEO/GEO**, que no se pudo verificar.
 - [ ] Decidir si los subtítulos van también quemados.
 - [x] **El menú dentro de la app** — construido y probado el 10-12 (§9).
-- [ ] **Autorizar la cuenta del podcast en YouTube** con permiso de subida, para que el botón
-      suba solo en vez de abrir Studio. **Paso de Vic: el login no lo puede hacer un programa.**
+- [x] **El título del CAP 01 quedó decidido** (Vic, 10-12): «El 95% no se vende: la decisión
+      del precio | Detrás del Cartel #1». El gancho adelante y el número al final, porque en el
+      celular YouTube corta cerca de los 40 caracteres. Dice 95 %, igual que el audio.
+- [ ] **Páginas por episodio** (`/ep/N`): habilitarían los botones de compartir con imagen y
+      texto propios y el SEO por capítulo. Hoy se comparte la home. Sin decidir.
+- [ ] **LinkedIn como cuarta plataforma** en `tools/plataformas.py`. Es agregar una entrada.
+- [ ] **Transcripciones de Spotify**: los interruptores estaban en gris al publicar. Volver a
+      mirarlos con el episodio ya procesado.
 
 ---
 
@@ -639,3 +682,18 @@ teléfono, el video rota solo: es el comportamiento nativo del reproductor.
 Lo que **no se puede evitar**: el botón "Ver en YouTube" dentro del reproductor. YouTube lo exige
 en todos los videos incrustados y no hay forma de sacarlo. Sí está puesto `rel=0`, que limita los
 videos sugeridos al final.
+
+### 🔴 La calidad depende del TAMAÑO de la caja (10-12, medido)
+Vic lo veía con poca definición dentro de la web. **No era la subida ni la compresión**: YouTube
+sirve la resolución según el ancho del reproductor, y a 764 px entregaba 720p.
+
+- Con `lg:-mx-16 xl:-mx-24` en la tarjeta del episodio, en escritorio pasó de **764 a 974 px**
+  y ahí entrega 1080p.
+- **En el celular no cambia nada**: sigue en ~322 px, porque esas clases son sólo de escritorio.
+  Medido con Playwright/WebKit antes y después, en iPhone y en escritorio.
+- Se hizo con el sitio sin tráfico, a pedido de Vic.
+
+### Los subtítulos van APAGADOS en la web
+El `iframe` lleva `cc_load_policy=0`. **No es garantía y queda dicho**: a quien tenga «mostrar
+subtítulos siempre» en su cuenta de Google le van a aparecer igual, porque esa preferencia
+manda sobre el parámetro. En YouTube quedan disponibles para quien los quiera prender.

@@ -56,6 +56,8 @@ CORRECCIONES = [
     (r'\bcártel\b', 'cartel'),
     (r'\bMiascovski\b|\bMiascovsky\b|\bMascovsky\b', 'Miascovsky'),
     (r'\bInmovalue\b|\bInmo\s?Value\b', 'Inmovalue'),
+    (r'detrase?\s?de?l?\s?cartel\.com', 'detrasdelcartel.com'),
+    (r'\bApple\s+Music\b', 'Apple Podcasts'),   # el podcast está en Podcasts, no en Music
 ]
 
 

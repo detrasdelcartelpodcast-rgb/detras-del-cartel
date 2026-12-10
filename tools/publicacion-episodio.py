@@ -291,8 +291,19 @@ def main():
     archivo_ajustes = carpeta / 'ajustes.json'
     if archivo_ajustes.exists():
         ajustes = json.loads(archivo_ajustes.read_text(encoding='utf8'))
+        # 🔴 MINUTOS A MANO. Los bloques que la escaleta no trae entre comillas (la
+        # presentación, el caso eje, el cierre) se ubican por regla de tres y pueden errarle:
+        # «Salir 15% arriba» caía en 02:45 y el bloque arranca en 03:19 (Vic, 10-12-2026).
+        # Treinta y cuatro segundos alcanzan para que el que hace clic caiga en otra cosa.
+        # Lo que se escriba acá manda sobre el cálculo, y queda guardado para siempre.
+        minutos = ajustes.get('minutos', {})
         for c in capitulos:
+            if c['titulo'] in minutos:
+                m, s = minutos[c['titulo']].split(':')
+                c['seg'] = int(m) * 60 + int(s)
+                c['como'] = 'puesto a mano'
             c['titulo'] = ajustes.get('capitulos', {}).get(c['titulo'], c['titulo'])
+        capitulos.sort(key=lambda c: c['seg'])
 
     # Lo COMÚN del episodio: lo que es verdad del capítulo, sin forma de ninguna plataforma.
     # Cada plataforma lo traduce a lo suyo en `plataformas.py`.

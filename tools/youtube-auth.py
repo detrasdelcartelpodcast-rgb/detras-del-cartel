@@ -38,7 +38,12 @@ import requests
 # Por eso: proyecto propio del podcast, consentimiento con su nombre, y en producción.
 CLIENTE = os.path.expanduser('~/.detrasdelcartel-oauth-client.json')
 DESTINO = os.path.expanduser('~/.youtube-podcast-token.json')
-PUERTO = 8736                                                    # 8735 lo usa el de métricas
+
+# 🔴 El puerto NO se fija a mano: se pide uno libre al sistema (puerto 0) y recién después se
+# arma la dirección de vuelta y se abre el navegador. Primero quedó fijo en 8736, ya lo usaba
+# otro proceso de la máquina, y como el navegador se abría ANTES de levantar el servidor, Vic
+# se encontró con una pantalla de Google que no tenía a dónde volver (10-12-2026).
+# Para un cliente de «app de escritorio», Google acepta cualquier puerto de localhost.
 
 COMO_CREARLO = """
 ❌ Falta la credencial propia del podcast: ~/.detrasdelcartel-oauth-client.json
@@ -91,14 +96,7 @@ def main():
     client_id, client_secret = base['client_id'], base['client_secret']
     proyecto = client_id.split('-')[0]
 
-    redirect_uri = f'http://localhost:{PUERTO}'
     state = secrets.token_urlsafe(16)
-    url = 'https://accounts.google.com/o/oauth2/v2/auth?' + urlencode({
-        'client_id': client_id, 'redirect_uri': redirect_uri, 'response_type': 'code',
-        'scope': ' '.join(PERMISOS), 'access_type': 'offline', 'prompt': 'consent',
-        'state': state,
-    })
-
     capturado: dict = {}
 
     class Handler(BaseHTTPRequestHandler):
@@ -120,12 +118,20 @@ def main():
         def log_message(self, *a):
             pass
 
+    # Primero el servidor, con el puerto que el sistema tenga libre; después el navegador.
+    servidor = HTTPServer(('localhost', 0), Handler)
+    redirect_uri = f'http://localhost:{servidor.server_address[1]}'
+    url = 'https://accounts.google.com/o/oauth2/v2/auth?' + urlencode({
+        'client_id': client_id, 'redirect_uri': redirect_uri, 'response_type': 'code',
+        'scope': ' '.join(PERMISOS), 'access_type': 'offline', 'prompt': 'consent',
+        'state': state,
+    })
+
     print('\n🔴 Elegí la cuenta DEL PODCAST (detrasdelcartelpodcast@gmail.com), no la de InmoValue.')
     print('   Google va a pedir permiso para subir videos y administrar el canal. Es para eso.')
-    print(f'\nSi no se abre el navegador, entrá acá:\n{url}\n')
+    print(f'\nSi no se abre el navegador, entrá acá:\n{url}\n', flush=True)
     webbrowser.open(url)
 
-    servidor = HTTPServer(('localhost', PUERTO), Handler)
     while 'code' not in capturado and 'error' not in capturado:
         servidor.handle_request()
 

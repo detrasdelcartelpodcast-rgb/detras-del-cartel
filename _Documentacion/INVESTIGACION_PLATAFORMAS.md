@@ -1,3 +1,20 @@
+> ## 🔴 LEER ESTO ANTES QUE EL RESTO (10-12-2026)
+>
+> Todo lo de abajo es correcto sobre **las reglas de Apple, Spotify y YouTube**. Lo que no
+> comprobó es **qué de eso nos deja hacer el panel que realmente usamos**. Al publicar el
+> CAP 01 chocamos cuatro veces:
+>
+> | Acá dice | La realidad del panel |
+> |---|---|
+> | En Spotify los minutos de los capítulos no sirven | Spotify avisa «Timestamps detected» y los usa |
+> | Spotify usa una imagen por episodio | Usa **dos**: la portada cuadrada y la miniatura 16:9 del video |
+> | Hay que elegir entre subir video o audio | Subiendo el **video** se tienen los dos: video en Spotify, audio por RSS |
+> | Hasta 2 categorías con subcategoría | Spotify da **una sola** y **no manda la subcategoría al RSS** |
+>
+> **La lección:** investigar la plataforma no alcanza. Antes de dar algo por cierto hay que
+> abrir el panel real y confirmar que se puede hacer. Lo corregido vive en
+> `MODULO_EPISODIOS.md` §7, que es el procedimiento probado.
+
 # INVESTIGACIÓN — Cómo nos encuentran en Apple, Spotify y YouTube
 
 > **10-12-2026.** NotebookLM, cuaderno `b436aa69-a158-4ebf-80df-b6d4240d0987`, **12 fuentes

@@ -204,6 +204,81 @@ El motivo: quien llega y encuentra un solo episodio no vuelve; con tres puede en
 - [ ] Decidir si los subtítulos van también quemados.
 - [ ] **El menú dentro de la app** que haga todo esto sin depender de un chat (ver abajo).
 
+---
+
+## 10. Imágenes: qué hace falta (verificado 10-12-2026)
+
+| Imagen | Medida | Cuántas | Estado |
+|---|---|---|---|
+| Miniatura del video de YouTube | **1280×720** | **una por episodio** | ❌ faltan las 3 |
+| Portada del podcast (cuadrada) | 3000×3000 (mín. 1400) | **una sola para todo el programa** | ✅ ya existe (el emblema) |
+
+🔴 **La cuadrada NO es por episodio.** La misma portada sirve para Apple, Spotify y para marcar la
+lista de YouTube como podcast. Spotify permite portada propia por episodio, pero no se usa: la
+consistencia de la serie vale más que la variedad.
+
+### Criterio para una miniatura que invite a abrir (propuesto, sin aprobar)
+1. **Se ve del tamaño de una estampilla.** En el celular mide ~2 cm: lo que no se lee ahí, no existe.
+2. **Tres palabras, máximo cuatro.** No el título: **la tensión** (`96% NO VENDE`, no "La decisión del precio").
+3. **Caras con expresión.** 🔴 **Decisión de Vic (10-12): van los DOS o ninguno** — nunca uno solo,
+   menos en el lanzamiento. Los retratos de la web no sirven: son institucionales, hace falta expresión.
+4. **Que las tres se reconozcan como serie**: mismo lugar del logo, misma tipografía, misma franja.
+5. **Heredan el lenguaje ya construido**: cobrizo, fondo oscuro, cartel de madera. No inventar estilo nuevo.
+
+**Sin definir todavía** (Vic, 10-12: *"primero que las herramientas funcionen y después discutamos
+qué ponemos en cada uno"*): qué dice y qué muestra cada miniatura.
+
+### Herramienta
+**`nano_banana.py`, en la caja de herramientas** (`herramientas/imagenes/`), disponible para todo
+el ecosistema. Acepta **fotos de referencia**: compone con las caras reales en vez de inventar
+personas, que es justo lo que hace falta acá.
+
+```
+python3 herramientas/imagenes/nano_banana.py --prompt "…" --formato 16:9 \
+        --ref foto-vic.jpg --ref foto-daniel.jpg --salida miniatura.png
+```
+
+Usa `GEMINI_API_KEY`, la que ya tenía el ecosistema: **no hizo falta pedir ningún acceso nuevo**.
+La clave ya da acceso a 9 modelos de imagen; por defecto usa `gemini-3-pro-image` (Nano Banana
+Pro), el de texto más legible dentro de la imagen — que es lo que falla en los modelos rápidos.
+
+🔴 **SIN PROBAR al 10-12-2026:** los tres modelos devolvieron **HTTP 429 (sin cuota)**. La
+búsqueda web con Gemini falló igual el mismo día. **Reintentar antes de darla por buena.**
+
+### Qué herramienta usar, ya investigado (10-12-2026)
+Se revisó la guía oficial de Google y el catálogo de Labs: **Nano Banana es la única de las tres
+que sirve**. Stitch (`stitch.google.com`) es para diseñar **interfaces**, no imágenes; **Google
+Labs no tiene ninguna herramienta de generación de imágenes**; Flow es de video.
+
+**Cómo se escribe el prompt** está en `inmovalue-caja-herramientas/herramientas/imagenes/COMO_ESCRIBIR_EL_PROMPT.md`.
+Lo que más importa para las miniaturas:
+- 🔴 **El texto se decide ANTES**: la guía dice que conviene fijar la frase y después pedir la
+  imagen con esa frase ya escrita, no que el modelo la invente mientras dibuja.
+- 🔴 **El formato NO va en el prompt**, va en la configuración. Pedir "16:9" en el texto no hace nada.
+- ⚠️ **La API no devuelve 1280×720.** En 16:9 da 1344×756 (1K) o 2752×1536 (2K): **hay que
+  reescalar** a la medida de YouTube.
+- Nano Banana 3 y 2.1 mantienen el parecido de **hasta 4 personas**; Pro acepta 5 imágenes de alta
+  fidelidad. Para los dos conductores alcanza de sobra.
+- Nada de negaciones ("sin autos" no funciona), y describir la luz y la cámara como un fotógrafo.
+- Todas las imágenes salen con marca de agua **SynthID**.
+- **Falta probar** cuál mantiene mejor las caras y el texto legible en chico: la guía no lo dice.
+
+---
+
+## 11. El reproductor de la web (duda de Vic, 10-12) — ya está resuelto
+
+Vic: *"tengo un mini reproductor incrustado… la idea es que la gente lo vea ahí y no se vaya a
+YouTube, porque abajo tengo las preguntas del público… ¿puede girar en el celular y verlo a
+pantalla completa?"*
+
+**Sí, ya funciona.** `src/Episodios.jsx` ya tiene `allowFullScreen` y
+`allow="encrypted-media; picture-in-picture; fullscreen"`. Al tocar pantalla completa y girar el
+teléfono, el video rota solo: es el comportamiento nativo del reproductor.
+
+Lo que **no se puede evitar**: el botón "Ver en YouTube" dentro del reproductor. YouTube lo exige
+en todos los videos incrustados y no hay forma de sacarlo. Sí está puesto `rel=0`, que limita los
+videos sugeridos al final.
+
 ## 9. El menú de la app (lo que falta construir)
 
 Pedido de Vic (10-12): *"cómo vamos a automatizar esto adentro de la aplicación… porque mañana se

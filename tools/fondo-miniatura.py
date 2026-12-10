@@ -29,86 +29,20 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import ImageDraw
+
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
+from marca import BLANCO, COBRE, ROJO, ULTRALIGHT, LIGHT, MEDIUM      # noqa: E402
+from marca import al_ancho, escribir, lienzo                          # noqa: E402
 
 ANCHO, ALTO = 1280, 720
 
-FUENTE = "/System/Library/Fonts/HelveticaNeue.ttc"
-ULTRALIGHT, LIGHT, MEDIUM = 5, 7, 10          # índices dentro del .ttc
-
-PETROLEO = (12, 32, 41)
-COBRE = (192, 133, 82)
-BLANCO = (255, 255, 255)
-ROJO = (255, 77, 94)        # #FF4D5E — contraste 5,4:1 sobre el fondo. El #E31E46 de las
-                            # placas del video da 3,2:1 y queda apagado en una miniatura chica.
-
-# Caja segura del texto, en proporción del cuadro (ver el encabezado)
 CAJA = (0.06, 0.22, 0.36, 0.70)
 
 
-def fondo() -> Image.Image:
-    """Degradado petróleo + la textura de la cortina del estudio, apenas insinuada + viñeta."""
-    y, x = np.mgrid[0:ALTO, 0:ANCHO]
-    base = np.zeros((ALTO, ANCHO, 3), dtype=float)
-    base[:] = PETROLEO
-
-    # Pliegues verticales de la cortina: suma de senos de distinto período y fase.
-    rnd = np.random.default_rng(7)
-    pliegues = np.zeros(ANCHO)
-    for periodo, amp in ((137, 1.0), (61, 0.55), (29, 0.3), (211, 0.8)):
-        pliegues += amp * np.sin(2 * np.pi * (x[0] / periodo) + rnd.uniform(0, 6.28))
-    pliegues = pliegues / np.abs(pliegues).max()
-    base += (pliegues[None, :, None] * 9)
-
-    # Un poco más de luz arriba a la izquierda, como la luz del set.
-    luz = np.exp(-(((x - ANCHO * 0.30) / (ANCHO * 0.75)) ** 2 +
-                   ((y - ALTO * 0.28) / (ALTO * 0.85)) ** 2))
-    base += luz[..., None] * 16
-
-    # Viñeta: oscurece hacia los bordes.
-    r = np.sqrt(((x - ANCHO / 2) / (ANCHO / 2)) ** 2 + ((y - ALTO / 2) / (ALTO / 2)) ** 2)
-    base *= (1 - np.clip((r - 0.55) / 0.9, 0, 1) * 0.55)[..., None]
-
-    im = Image.fromarray(base.clip(0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1.2))
-    # Grano muy leve, para que no se vea plano ni «digital».
-    grano = np.asarray(im).astype(float) + rnd.normal(0, 1.6, (ALTO, ANCHO, 3))
-    return Image.fromarray(grano.clip(0, 255).astype("uint8")).convert("RGBA")
-
-
-def fuente(indice: int, tam: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(FUENTE, tam, index=indice)
-
-
-def ancho_de(d: ImageDraw.ImageDraw, texto: str, f, espaciado: int = 0) -> int:
-    if not espaciado:
-        return int(d.textlength(texto, font=f))
-    return int(sum(d.textlength(c, font=f) for c in texto) + espaciado * (len(texto) - 1))
-
-
-def escribir(d: ImageDraw.ImageDraw, xy, texto, f, color, espaciado=0):
-    if not espaciado:
-        d.text(xy, texto, font=f, fill=color)
-        return
-    x, y = xy
-    for c in texto:
-        d.text((x, y), c, font=f, fill=color)
-        x += d.textlength(c, font=f) + espaciado
-
-
-def al_ancho(d, texto, indice, objetivo, espaciado_rel=0.0, maximo=320):
-    """Busca el cuerpo de letra que hace que el texto mida `objetivo` de ancho."""
-    tam = 10
-    while tam < maximo:
-        f = fuente(indice, tam + 4)
-        if ancho_de(d, texto, f, int((tam + 4) * espaciado_rel)) > objetivo:
-            break
-        tam += 4
-    return fuente(indice, tam), int(tam * espaciado_rel)
-
-
 def componer(episodio: str, numero: str, frase: str, salida: Path) -> Path:
-    im = fondo()
+    im = lienzo(ANCHO, ALTO)
     d = ImageDraw.Draw(im)
     x0, y0 = int(CAJA[0] * ANCHO), int(CAJA[1] * ALTO)
     x1, y1 = int(CAJA[2] * ANCHO), int(CAJA[3] * ALTO)

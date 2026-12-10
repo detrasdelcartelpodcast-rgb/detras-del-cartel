@@ -6,7 +6,7 @@
     "dev": "next dev -H 127.0.0.1 --port 5173",
     "build": "next build",
     "start": "next start -H 127.0.0.1 --port 5173",
-    "probar": "node tools/probar-episodios.mjs"
+    "probar": "node tools/probar-episodios.mjs && /Users/victormiascovsky/Antigravity/PROYECTOS_APPS/inmovalue-caja-herramientas/.venv/bin/python tools/probar-plataformas.py"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",

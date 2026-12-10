@@ -28,6 +28,10 @@ from pathlib import Path
 
 import openpyxl
 
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
+from plataformas import armar_todas            # noqa: E402  (hace falta el sys.path de arriba)
+
 BASE = Path('/Users/victormiascovsky/Library/Mobile Documents/com~apple~CloudDocs/'
             'Personales/Detras del cartel')
 MATERIAL = BASE / 'Episodios' / '_material'
@@ -163,30 +167,49 @@ def main():
     tema, bloques, hoja = leer_escaleta(numero)
     capitulos = anclar(bloques, tramos)
 
-    descripcion = '\n'.join([
-        f'{tema}',
-        '',
-        '(dos o tres líneas propias: es lo primero que se lee en YouTube y lo que citan los buscadores)',
-        '',
-        'Detrás del Cartel — el lado B del mercado inmobiliario.',
-        'Con Daniel Bryn y Víctor Miascovsky.',
-        '',
-        'Escuchalo también en Spotify y en Apple Podcasts: https://detrasdelcartel.com',
-        '',
-        'CAPÍTULOS',
-        *[f'{hhmmss(c["seg"])} {c["titulo"]}' for c in capitulos],
-    ])
+    """
+    🔴 AJUSTES A MANO (`ajustes.json` en la carpeta del capítulo).
+    La escaleta es lo PLANIFICADO y a veces no es lo que terminó diciéndose. Caso real
+    (Vic, 10-12-2026): la escaleta del CAP 01 dice 96 %, pero **en el audio se dice 95 %**,
+    y la miniatura tiene que decir lo mismo que se escucha. Antes que editar la planilla de
+    rodaje, lo que se escriba acá manda. Claves: `titulo`, `resumen`, y `capitulos` como
+    {nombre de producción: nombre para el oyente}.
+    """
+    ajustes = {}
+    archivo_ajustes = carpeta / 'ajustes.json'
+    if archivo_ajustes.exists():
+        ajustes = json.loads(archivo_ajustes.read_text(encoding='utf8'))
+        for c in capitulos:
+            c['titulo'] = ajustes.get('capitulos', {}).get(c['titulo'], c['titulo'])
 
-    datos = {
+    # Lo COMÚN del episodio: lo que es verdad del capítulo, sin forma de ninguna plataforma.
+    # Cada plataforma lo traduce a lo suyo en `plataformas.py`.
+    comun = {
         'episodio': numero,
-        'titulo': f'#{int(numero)} · {tema} | Detrás del Cartel',
-        'descripcion': descripcion,
+        'titulo': ajustes.get('titulo') or f'#{int(numero)} · {tema} | Detrás del Cartel',
+        'tema': tema,
+        'resumen': ajustes.get('resumen') or
+                   ('(dos o tres líneas propias: es lo primero que se lee y lo que citan los '
+                    'buscadores)'),
+        # Las claves que empiezan con «_» son notas para leer, no ajustes.
+        'ajustado_a_mano': sorted(k for k in ajustes if not k.startswith('_')),
         'capitulos': [{'tiempo': hhmmss(c['seg']), 'titulo': c['titulo'],
                        'planificado': hhmmss(c['planificado']), 'anclado_por': c['como']}
                       for c in capitulos],
         'etiquetas': ETIQUETAS_FIJAS,
         'duracion_real_seg': tramos[-1]['seg'],
+        'duracion': hhmmss(tramos[-1]['seg']),
         'escaleta': hoja,
+        'estreno': None,          # la fecha de estreno, cuando Vic la decida
+        'imagenes': {
+            'rectangular': f'MINIATURA_CAP{numero}.jpg',
+            'cuadrada': f'PORTADA_CAP{numero}.jpg',
+        },
+    }
+
+    datos = {
+        **comun,
+        'plataformas': armar_todas(comun),
         'revisado': False,
         'aviso': ('BORRADOR. Los nombres de los capítulos son los de producción y hay que '
                   'redactarlos para el oyente. Los minutos SÍ son los reales, sacados de la '
@@ -200,6 +223,8 @@ def main():
           f'(planificada {hhmmss(max(b["fin_planificado"] for b in bloques))})')
     for c in datos['capitulos']:
         print(f'   {c["tiempo"]:>7}  {c["titulo"][:48]:<50} ({c["anclado_por"]})')
+    print('   plataformas: ' + ' · '.join(
+        f'{p["nombre"]} ({p["publica"]})' for p in datos['plataformas'].values()))
 
 
 if __name__ == '__main__':

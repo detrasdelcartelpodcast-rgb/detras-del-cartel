@@ -110,13 +110,16 @@ async function listarEpisodios() {
     let datosPublicacion = null
     try { datosPublicacion = JSON.parse(await readFile(publicacion, 'utf8')) } catch {}
 
-    // Las tres imágenes de un episodio. `imagenes` dice cuáles se pueden mirar en la
-    // pantalla; el navegador las pide por `GET imagen?episodio=…&cual=…`.
+    // Las imágenes de un episodio. `imagenes` dice cuáles se pueden mirar en la pantalla;
+    // el navegador las pide por `GET imagen?episodio=…&cual=…`.
+    // 🔴 Son DOS formatos distintos, no uno recortado: la rectangular es de YouTube y la
+    // cuadrada es de Spotify y Apple.
     const vista = miniatura.replace(/\.jpg$/, '_VISTA.jpg')
     const prueba = miniatura.replace(/\.jpg$/, '_PRUEBA.jpg')
-    const [cuandoMiniatura, cuandoVista, cuandoPrueba] = await Promise.all(
-      [miniatura, vista, prueba].map(cuando),
-    )
+    const portada = path.join(MINIATURAS, `PORTADA_CAP${numero || '00'}.jpg`)
+    const portadaVista = portada.replace(/\.jpg$/, '_VISTA.jpg')
+    const [cuandoMiniatura, cuandoVista, cuandoPrueba, cuandoPortada, cuandoPortadaVista] =
+      await Promise.all([miniatura, vista, prueba, portada, portadaVista].map(cuando))
 
     salida.push({
       numero,
@@ -130,15 +133,20 @@ async function listarEpisodios() {
         subtitulos: await existe(path.join(carpeta, 'subtitulos.srt')),
         miniatura: cuandoMiniatura > 0,
         miniaturaProbada: pruebaVigente(cuandoPrueba, cuandoMiniatura),
+        portada: cuandoPortada > 0,
         publicacion: Boolean(datosPublicacion),
       },
       imagenes: {
         miniatura: cuandoMiniatura || null,
         vista: cuandoVista || null,
         prueba: cuandoPrueba || null,
+        portada: cuandoPortada || null,
+        portadaVista: cuandoPortadaVista || null,
       },
-      rutas: { carpeta, miniatura, publicacion },
+      rutas: { carpeta, miniatura, portada, publicacion },
       titulo: datosPublicacion?.titulo || null,
+      // Qué va a cada plataforma. Lo arma `tools/plataformas.py`: acá no se decide nada.
+      plataformas: datosPublicacion?.plataformas || null,
     })
   }
   return salida
@@ -179,6 +187,15 @@ const PROGRAMAS = {
     '--numero', String(opciones?.numero || '').slice(0, 12),
     '--frase', String(opciones?.frase || '').slice(0, 40),
     '--salida', path.join(FUENTES, `FONDO_EP${ep.numero}.png`),
+  ],
+  // La CUADRADA de Spotify y Apple. No es la miniatura recortada: es otra composición.
+  portada: (ep, o) => [
+    path.join(RAIZ, 'tools/portada-episodio.py'),
+    '--episodio', ep.numero,
+    '--numero', String(o?.numero || '').slice(0, 12),
+    '--frase', String(o?.frase || '').slice(0, 40),
+    '--figuras', path.join(FUENTES, 'FOTOGRAMA_VICTOR.jpg'), path.join(FUENTES, 'FOTOGRAMA_DANIEL.jpg'),
+    '--salida', ep.rutas.portada,
   ],
   probar: (ep) => [path.join(RAIZ, 'tools/prueba-miniatura.py'), '--miniatura', ep.rutas.miniatura],
   publicacion: (ep) => [path.join(RAIZ, 'tools/publicacion-episodio.py'), '--episodio', ep.nombre],
@@ -242,6 +259,8 @@ export async function GET(request, { params }) {
       miniatura: ep.rutas.miniatura,
       vista: ep.rutas.miniatura.replace(/\.jpg$/, '_VISTA.jpg'),
       prueba: ep.rutas.miniatura.replace(/\.jpg$/, '_PRUEBA.jpg'),
+      portada: ep.rutas.portada,
+      portadaVista: ep.rutas.portada.replace(/\.jpg$/, '_VISTA.jpg'),
     }
     const archivo = CUALES[q.get('cual')]
     if (!archivo || !(await existe(archivo))) return noExiste()

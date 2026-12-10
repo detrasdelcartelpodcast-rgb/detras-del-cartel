@@ -25,6 +25,7 @@ const PASOS = [
   { id: 'subtitulos', nombre: 'Subtítulos', icono: FileText },
   { id: 'miniatura', nombre: 'Miniatura', icono: ImageIcon },
   { id: 'miniaturaProbada', nombre: 'Probada', icono: Check },
+  { id: 'portada', nombre: 'Portada', icono: ImageIcon },
   { id: 'publicacion', nombre: 'Publicación', icono: ListOrdered },
 ];
 
@@ -37,7 +38,50 @@ const IMAGENES = [
   { cual: 'miniatura', rotulo: 'Miniatura', ayuda: 'La que se sube a YouTube · 1280×720' },
   { cual: 'vista', rotulo: 'Control', ayuda: 'La misma grande y, abajo, al tamaño real en que se ve (360 px)' },
   { cual: 'prueba', rotulo: 'Prueba en 8 lugares', ayuda: 'Feed, buscador, lista, escritorio, el reproductor de la web (con el botón de play encima) y Spotify/Apple en cuadrado' },
+  { cual: 'portada', rotulo: 'Portada cuadrada', ayuda: 'La de Spotify y Apple · 3000×3000. NO es la miniatura recortada: es otra composición' },
+  { cual: 'portadaVista', rotulo: 'Portada · control', ayuda: 'La portada a los dos tamaños en que se ve de verdad en Spotify (300 px y 56 px)' },
 ];
+
+/* Qué imagen usa cada plataforma y cómo se publica en cada una.
+   Pedido de Vic (10-12): *"debería estar separado, hoy está todo mezclado, y quiero ver cómo
+   va a quedar cada uno"*. El contenido de cada pestaña lo arma `tools/plataformas.py`:
+   acá sólo se muestra. Agregar una plataforma mañana no toca esta pantalla. */
+const PUBLICA = {
+  api: { texto: 'La app puede subirlo', color: 'bg-emerald-500/15 text-emerald-300' },
+  a_mano: { texto: 'Se sube a mano', color: 'bg-amber-500/15 text-amber-300' },
+  hereda: { texto: 'No se carga nada', color: 'bg-sky-500/15 text-sky-300' },
+};
+
+const IMAGEN_DE = { rectangular: 'miniatura', cuadrada: 'portada' };
+
+const rotuloCampo = (k) => k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+function Campo({ nombre, campo }) {
+  const v = campo?.valor;
+  const texto = Array.isArray(v) ? v.join(' · ') : v == null ? '' : String(v);
+  const largo = texto.length;
+  const pasado = campo?.limite && largo > campo.limite;
+  return (
+    <div className="border-t border-gray-800 py-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="text-[10px] font-mono uppercase tracking-wide text-gray-500">{rotuloCampo(nombre)}</div>
+        {campo?.limite != null && (
+          <div className={`text-[10px] font-mono ${pasado ? 'text-red-400' : 'text-gray-600'}`}>
+            {largo}/{campo.limite}
+          </div>
+        )}
+      </div>
+      {texto ? (
+        <div className={`text-xs whitespace-pre-wrap break-words mt-0.5 ${texto.length > 300 ? 'max-h-40 overflow-auto' : ''}`}>
+          {texto}
+        </div>
+      ) : (
+        <div className="text-xs text-gray-600 italic mt-0.5">— lo decidís vos</div>
+      )}
+      {campo?.nota && <div className="text-[11px] text-gray-500 mt-1">{campo.nota}</div>}
+    </div>
+  );
+}
 
 /* Una imagen del episodio. No puede ir en un `src` común: el permiso viaja en una cabecera
    propia (es el candado que impide que esto se pueda pedir desde cualquier otro sitio), y
@@ -70,6 +114,7 @@ export default function Episodios() {
   const [error, setError] = useState('');
   const [fondo, setFondo] = useState({});
   const [mirando, setMirando] = useState(null);
+  const [pestana, setPestana] = useState({});     // qué plataforma mira, por episodio
   const [token, setToken] = useState('');
 
   useEffect(() => {
@@ -223,6 +268,12 @@ export default function Episodios() {
                             className="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700">
                       2 · Miniatura
                     </button>
+                    <button onClick={() => correr('portada', ep, { numero: f.numero, frase: f.frase })}
+                            disabled={!f.numero || !f.frase}
+                            title="La CUADRADA de Spotify y Apple (3000×3000). Usa el mismo dato y la misma frase que el fondo."
+                            className="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 disabled:opacity-30">
+                      Portada cuadrada
+                    </button>
                     <button onClick={() => correr('probar', ep)} disabled={!ep.pasos.miniatura}
                             title="La mete en los 8 lugares donde se va a ver de verdad"
                             className="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 disabled:opacity-30">
@@ -266,6 +317,68 @@ export default function Episodios() {
                       La miniatura se rehizo después de la última prueba: volvé a apretar <b>3 · Probar en todas</b>.
                     </div>
                   )}
+
+                  {/* ─────────── Qué va a cada plataforma, separado ─────────── */}
+                  {ep.plataformas && (() => {
+                    const ids = Object.keys(ep.plataformas);
+                    const cual = pestana[ep.nombre] || ids[0];
+                    const p = ep.plataformas[cual];
+                    const sello = ep.imagenes[IMAGEN_DE[p.imagen_que_usa]];
+                    const publica = PUBLICA[p.publica] || {};
+                    return (
+                      <div className="rounded-xl border border-gray-800 bg-black/30 mt-1">
+                        <div className="flex items-center gap-1 p-1.5 border-b border-gray-800">
+                          {ids.map((id) => (
+                            <button key={id}
+                                    onClick={() => setPestana((s) => ({ ...s, [ep.nombre]: id }))}
+                                    className={`text-xs font-bold px-3 py-1.5 rounded-lg transition ${
+                                      id === cual ? 'bg-gray-800 text-white' : 'text-gray-500 hover:text-gray-300'}`}>
+                              {ep.plataformas[id].nombre}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="p-3 flex gap-4 items-start flex-wrap">
+                          <div className="shrink-0">
+                            {sello ? (
+                              <button onClick={() => setMirando({
+                                        episodio: ep.nombre, cual: IMAGEN_DE[p.imagen_que_usa], sello,
+                                        rotulo: `Imagen de ${p.nombre}`,
+                                        ayuda: p.imagen_que_usa === 'cuadrada'
+                                          ? 'Portada cuadrada del episodio · 3000×3000'
+                                          : 'Miniatura · 1280×720',
+                                      })}
+                                      className="block group">
+                                <Imagen episodio={ep.nombre} cual={IMAGEN_DE[p.imagen_que_usa]} sello={sello} token={token}
+                                        className={`rounded-lg border border-gray-800 group-hover:border-amber-400 transition object-cover ${
+                                          p.imagen_que_usa === 'cuadrada' ? 'w-32 h-32' : 'w-32 aspect-video'}`} />
+                              </button>
+                            ) : (
+                              <div className={`rounded-lg border border-dashed border-gray-800 grid place-items-center text-[10px] text-gray-600 text-center px-2 ${
+                                    p.imagen_que_usa === 'cuadrada' ? 'w-32 h-32' : 'w-32 h-[72px]'}`}>
+                                falta la {p.imagen_que_usa}
+                              </div>
+                            )}
+                            <div className="text-[10px] font-mono uppercase text-gray-600 mt-1 text-center w-32">
+                              {p.imagen_que_usa}
+                            </div>
+                          </div>
+
+                          <div className="flex-1 min-w-[260px]">
+                            <div className="flex items-center gap-2 flex-wrap mb-1">
+                              <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded ${publica.color}`}>
+                                {publica.texto}
+                              </span>
+                              <span className="text-[11px] text-gray-500">{p.estado}</span>
+                            </div>
+                            {Object.entries(p.campos).map(([k, campo]) => (
+                              <Campo key={k} nombre={k} campo={campo} />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {ep.titulo && <div className="text-xs text-gray-400 font-mono">{ep.titulo}</div>}
                 </div>

@@ -255,6 +255,39 @@ miniatura · probada · publicación — más si ya está en el canal (cruza el 
 | **Borrador de publicación** | `tools/publicacion-episodio.py` | `publicacion.json` | instantáneo |
 | **Subir a YouTube** | abre YouTube Studio | — | a mano |
 
+### 🔴 CÓMO SE SUBE A YOUTUBE (circuito cerrado el 10-12-2026)
+
+Todo por la **API oficial**, desde la app. Nada de Studio y nada de robots de navegador: un
+robot que mueve el mouse se rompe el día que Google cambia un botón.
+
+`tools/subir-episodio.py` hace, en este orden: sube el video en pedazos de 8 MB (reanudable),
+le pone la miniatura, carga el `.srt` y lo mete en la lista del programa. **Siempre en
+privado**; la fecha se pone aparte.
+
+| Opción | Para qué |
+|---|---|
+| (sin opciones) | Sube el episodio entero |
+| `--completar` | Rehace sólo lo que falló, sobre el video ya subido |
+| `--solo-textos` | Corrige título, descripción y capítulos sin resubir el archivo |
+| `--visibilidad public\|private\|unlisted` | Cambia la visibilidad |
+| `--programar "AAAA-MM-DD HH:MM"` | Fecha de estreno |
+
+**Lecciones de la primera subida real, todas convertidas en código:**
+- Un paso secundario que falla **no corta** la subida: el id del video se guarda apenas
+  termina el archivo. Si no, el próximo clic sube 2,4 GB duplicados.
+- **Las miniaturas propias piden el canal verificado por teléfono** (`youtube.com/verify`).
+  Hasta que no lo esté, YouTube las rechaza con un 403.
+- La pista de subtítulos se **reemplaza**, y sólo la propia: la automática de YouTube
+  (`trackKind: asr`) no se puede tocar y devuelve un 403 que parece de permisos y no lo es.
+- **El video no se agrega dos veces a la lista.** Cada `--completar` lo volvía a meter: quedó
+  seis veces.
+- Nada con marcas de borrador o texto de relleno puede subir: hay un control bloqueante.
+
+🔴 **Lo único que NO sale por API: marcar la lista como podcast.** Devuelve «Precondition
+check failed» sin decir cuál, y se probó con la lista pública, con imagen propia y con el
+episodio público. Se hace una vez desde **Studio → Contenido → Playlists → «Detrás del
+Cartel» → Configurar como podcast**. Es lo que lo mete en YouTube Music.
+
 ### 🔴 Las tres imágenes se miran EN LA APP (10-12-2026)
 Vic apretó «Miniatura», se generaron dos archivos y no vio ninguno: *«pensando que iba a
 haber algo y veo que se generaron dos cosas, no sé cómo funciona, ¿tiene preview?»*. Las tres

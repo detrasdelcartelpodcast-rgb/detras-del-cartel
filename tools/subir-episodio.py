@@ -265,18 +265,35 @@ def marcar_como_podcast(h, lista_id: str):
     if r.status_code >= 400:
         print(f'   ⚠️  no se pudo marcar como podcast: {motivo(r)}')
         if 'recondition' in r.text:
-            # Comprobado el 10-12-2026, recién subido el primer video: YouTube devuelve
-            # «Precondition check failed». La documentación pide que la lista TENGA IMAGEN, y
-            # la imagen de la lista sale de la miniatura del primer video. Con el video recién
-            # subido —todavía procesando y sin miniatura propia— esa condición no se cumple.
-            print('      La lista necesita tener imagen, y esa imagen sale de la miniatura del '
-                  'primer video.\n      Poné la miniatura (requiere el canal verificado por '
-                  'teléfono) y volvé a correr --completar.')
+            # 🔴 NO SABEMOS CUÁL ES LA CONDICIÓN, y conviene decirlo así en vez de inventar.
+            # El 10-12-2026 se probó con la lista pública, con imagen propia (la documentación
+            # dice que la imagen es el requisito) y con el episodio ya público y procesado.
+            # Las tres condiciones cumplidas y YouTube sigue devolviendo «Precondition check
+            # failed» sin decir cuál. Primero supuse que era la imagen: era una suposición y
+            # estaba equivocada.
+            print('      YouTube no dice cuál es la condición que falta, y probamos con la '
+                  'lista pública,\n      con imagen y con el episodio ya público. Es el único '
+                  'paso del circuito que hoy\n      no sale por API: se hace una vez desde '
+                  'Studio → Contenido → Playlists →\n      «Detrás del Cartel» → Configurar '
+                  'como podcast. Después no hay que volver a tocarlo.')
         return
     print('   lista marcada como podcast (entra en YouTube Music)')
 
 
 def agregar_a_lista(h, lista_id: str, video_id: str):
+    """
+    🔴 Si ya está, no se agrega de nuevo. Cada `--completar` lo volvía a meter: el CAP 01
+    terminó seis veces en la lista (comprobado el 10-12-2026 en el control final). YouTube
+    permite repetir un video en una lista, así que no se queja: hay que preguntar antes.
+    """
+    ya = requests.get(f'{API}/playlistItems', headers=h, timeout=30,
+                      params={'part': 'snippet', 'playlistId': lista_id, 'maxResults': 50})
+    if ya.status_code < 400:
+        for i in ya.json().get('items', []):
+            if i['snippet']['resourceId'].get('videoId') == video_id:
+                print('      (ya estaba en la lista)')
+                return
+
     r = requests.post(f'{API}/playlistItems', timeout=30, params={'part': 'snippet'},
                       headers={**h, 'Content-Type': 'application/json'},
                       data=json.dumps({'snippet': {

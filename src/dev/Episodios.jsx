@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Clapperboard, X, Check, Loader2, AlertTriangle, FileText, Image as ImageIcon,
@@ -30,29 +30,63 @@ const PASOS = [
 
 const mmss = (s) => (s == null ? '—' : `${Math.floor(s / 60)} min`);
 
+/* Las tres imágenes que deja la herramienta, con qué es cada una. Vic (10-12): *"presioné
+   miniatura, pensando que iba a haber algo y veo que se generaron dos cosas, no sé cómo
+   funciona, tiene preview?"*. Se ven acá adentro, no en el Finder. */
+const IMAGENES = [
+  { cual: 'miniatura', rotulo: 'Miniatura', ayuda: 'La que se sube a YouTube · 1280×720' },
+  { cual: 'vista', rotulo: 'Control', ayuda: 'La misma grande y, abajo, al tamaño real en que se ve (360 px)' },
+  { cual: 'prueba', rotulo: 'Prueba en 8 lugares', ayuda: 'Feed, buscador, lista, escritorio, el reproductor de la web (con el botón de play encima) y Spotify/Apple en cuadrado' },
+];
+
+/* Una imagen del episodio. No puede ir en un `src` común: el permiso viaja en una cabecera
+   propia (es el candado que impide que esto se pueda pedir desde cualquier otro sitio), y
+   una etiqueta <img> no manda cabeceras. Así que se trae por fetch y se muestra desde la
+   memoria del navegador. `sello` es la fecha del archivo: cuando se rehace la miniatura
+   cambia el sello y la imagen se vuelve a pedir sola, sin caché vieja. */
+function Imagen({ episodio, cual, sello, token, className }) {
+  const [url, setUrl] = useState(null);
+
+  useEffect(() => {
+    if (!sello || !token) return undefined;
+    let vivo = true;
+    let creada = null;
+    fetch(`/api/episodios-local/imagen?episodio=${encodeURIComponent(episodio)}&cual=${cual}&t=${sello}`,
+          { headers: { 'x-episodios-token': token } })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => { if (b && vivo) { creada = URL.createObjectURL(b); setUrl(creada); } })
+      .catch(() => {});
+    return () => { vivo = false; if (creada) URL.revokeObjectURL(creada); };
+  }, [episodio, cual, sello, token]);
+
+  if (!url) return <div className={`${className} bg-gray-800 animate-pulse`} />;
+  return <img src={url} alt={cual} className={className} />;
+}
+
 export default function Episodios() {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState(null);
   const [tareas, setTareas] = useState([]);
   const [error, setError] = useState('');
   const [fondo, setFondo] = useState({});
-  const token = useRef('');
+  const [mirando, setMirando] = useState(null);
+  const [token, setToken] = useState('');
 
   useEffect(() => {
     fetch('/api/episodios-local/token')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d?.token) token.current = d.token; })
+      .then((d) => { if (d?.token) setToken(d.token); })
       .catch(() => {});
   }, []);
 
   const pedir = useCallback(async (ruta, opciones = {}) => {
     const r = await fetch(`/api/episodios-local/${ruta}`, {
       ...opciones,
-      headers: { 'x-episodios-token': token.current, 'Content-Type': 'application/json', ...(opciones.headers || {}) },
+      headers: { 'x-episodios-token': token, 'Content-Type': 'application/json', ...(opciones.headers || {}) },
     });
     if (!r.ok) throw new Error(`${r.status}`);
     return r.json();
-  }, []);
+  }, [token]);
 
   const refrescar = useCallback(async () => {
     try {
@@ -67,13 +101,13 @@ export default function Episodios() {
 
   // Mientras el panel esté abierto y haya algo corriendo, se refresca solo.
   useEffect(() => {
-    if (!abierto) return undefined;
+    if (!abierto || !token) return undefined;   // sin el permiso todavía, no se pide nada
     refrescar();
     const corriendo = tareas.some((t) => t.estado === 'corriendo');
     const t = setInterval(refrescar, corriendo ? 3000 : 15000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abierto, refrescar, tareas.some((t) => t.estado === 'corriendo')]);
+  }, [abierto, token, refrescar, tareas.some((t) => t.estado === 'corriendo')]);
 
   async function correr(accion, ep, extra = {}) {
     try {
@@ -178,18 +212,21 @@ export default function Episodios() {
                              className="w-32 bg-transparent text-xs px-2 py-1 outline-none placeholder-gray-600" />
                       <button onClick={() => correr('fondo', ep, { numero: f.numero, frase: f.frase })}
                               disabled={!f.numero || !f.frase}
+                              title="Dibuja el fondo con el texto. No usa ninguna IA."
                               className="text-xs font-bold px-2.5 py-1 rounded-md bg-gray-700 hover:bg-gray-600 disabled:opacity-30">
-                        Fondo
+                        1 · Fondo
                       </button>
                     </div>
 
                     <button onClick={() => correr('miniatura', ep)}
+                            title="Pega los dos recortes sobre el fondo y guarda la miniatura + la hoja de control"
                             className="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700">
-                      Miniatura
+                      2 · Miniatura
                     </button>
                     <button onClick={() => correr('probar', ep)} disabled={!ep.pasos.miniatura}
+                            title="La mete en los 8 lugares donde se va a ver de verdad"
                             className="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 disabled:opacity-30">
-                      Probar en todas
+                      3 · Probar en todas
                     </button>
                     <button onClick={() => correr('publicacion', ep)} disabled={!ep.pasos.transcripcion}
                             className="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 disabled:opacity-30">
@@ -201,6 +238,34 @@ export default function Episodios() {
                       <Upload size={13} /> Subir a YouTube
                     </a>
                   </div>
+
+                  {/* Lo que la herramienta dejó, para mirarlo acá. Clic = grande. */}
+                  {ep.imagenes.miniatura ? (
+                    <div className="flex gap-3 flex-wrap pt-1">
+                      {IMAGENES.filter(({ cual }) => ep.imagenes[cual]).map(({ cual, rotulo, ayuda }) => (
+                        <button key={cual} title={ayuda}
+                                onClick={() => setMirando({ episodio: ep.nombre, cual, rotulo, ayuda, sello: ep.imagenes[cual] })}
+                                className="group text-left">
+                          <Imagen episodio={ep.nombre} cual={cual} sello={ep.imagenes[cual]} token={token}
+                                  className="w-40 aspect-video object-cover rounded-lg border border-gray-800 group-hover:border-amber-400 transition" />
+                          <div className="text-[10px] font-mono uppercase tracking-wide text-gray-500 group-hover:text-amber-400 mt-1">
+                            {rotulo}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-[11px] text-gray-500">
+                      Todavía no hay miniatura. Escribí <b>el dato</b> y <b>la frase en rojo</b>,
+                      apretá <b>1 · Fondo</b> y después <b>2 · Miniatura</b>.
+                    </div>
+                  )}
+
+                  {ep.imagenes.miniatura && !ep.pasos.miniaturaProbada && ep.imagenes.prueba && (
+                    <div className="text-[11px] text-amber-300/80">
+                      La miniatura se rehizo después de la última prueba: volvé a apretar <b>3 · Probar en todas</b>.
+                    </div>
+                  )}
 
                   {ep.titulo && <div className="text-xs text-gray-400 font-mono">{ep.titulo}</div>}
                 </div>
@@ -225,14 +290,45 @@ export default function Episodios() {
               </div>
             )}
 
-            <p className="text-[11px] text-gray-600 leading-relaxed pt-2 border-t border-gray-800">
-              🔴 Acá no se publica nada: se prepara el material. Subir a YouTube abre Studio
-              con la cuenta del podcast, y el video, la miniatura, los capítulos y el .srt se
-              cargan ahí. Todo lo que corre es local, 0 tokens.
-            </p>
+            <div className="text-[11px] text-gray-600 leading-relaxed pt-2 border-t border-gray-800 space-y-1.5">
+              <p>
+                <b className="text-gray-500">El orden es 1 → 2 → 3.</b> «1 · Fondo» dibuja el fondo
+                con el texto (sin IA). «2 · Miniatura» le pega encima los recortes de ustedes dos y
+                deja <b>dos</b> archivos: la miniatura que se sube y una hoja de control que la
+                muestra además al tamaño chico real. «3 · Probar en todas» arma una tercera imagen
+                con la miniatura metida en los 8 lugares donde se va a ver. Las tres se miran acá:
+                clic en cualquiera.
+              </p>
+              <p>
+                🔴 Acá no se publica nada: se prepara el material. Subir a YouTube abre Studio
+                con la cuenta del podcast, y el video, la miniatura, los capítulos y el .srt se
+                cargan ahí. Todo lo que corre es local, 0 tokens.
+              </p>
+            </div>
           </div>
         </div>
       </div>, document.body)}
+
+      {/* Visor: la imagen grande, como se ve de verdad. */}
+      {mirando && createPortal(
+        <div className="fixed inset-0 z-[10001] bg-black/90 flex flex-col items-center justify-center p-4 cursor-zoom-out"
+             onClick={() => setMirando(null)}>
+          <div className="max-w-6xl w-full" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4 mb-2">
+              <div>
+                <div className="text-sm font-bold text-white">
+                  {mirando.rotulo} · CAP {mirando.episodio.match(/CAP\s*(\d+)/i)?.[1]}
+                </div>
+                <div className="text-xs text-gray-400">{mirando.ayuda}</div>
+              </div>
+              <button onClick={() => setMirando(null)} className="p-2 rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+            <Imagen episodio={mirando.episodio} cual={mirando.cual} sello={mirando.sello} token={token}
+                    className="w-full rounded-xl border border-gray-700" />
+          </div>
+        </div>, document.body)}
     </>
   );
 }

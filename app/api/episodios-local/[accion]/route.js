@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
+import { pruebaVigente } from '../../../../lib/episodios.js'
 
 /* ==========================================================================
    MÓDULO DE EPISODIOS — SOLO EN DESARROLLO (localhost)
@@ -68,6 +69,11 @@ async function tamaño(p) {
   try { return (await stat(p)).size } catch { return 0 }
 }
 
+/** Cuándo se escribió el archivo (en milisegundos). 0 si no está. */
+async function cuando(p) {
+  try { return (await stat(p)).mtimeMs } catch { return 0 }
+}
+
 /** «DETRAS DEL CARTEL - CAP 01 - V1.mp4» → { nombre: 'DETRAS DEL CARTEL - CAP 01', numero: '01' } */
 function identificar(archivo) {
   const nombre = archivo.replace(/\.[^.]+$/, '').replace(/\s*-\s*V\d+$/i, '')
@@ -104,6 +110,14 @@ async function listarEpisodios() {
     let datosPublicacion = null
     try { datosPublicacion = JSON.parse(await readFile(publicacion, 'utf8')) } catch {}
 
+    // Las tres imágenes de un episodio. `imagenes` dice cuáles se pueden mirar en la
+    // pantalla; el navegador las pide por `GET imagen?episodio=…&cual=…`.
+    const vista = miniatura.replace(/\.jpg$/, '_VISTA.jpg')
+    const prueba = miniatura.replace(/\.jpg$/, '_PRUEBA.jpg')
+    const [cuandoMiniatura, cuandoVista, cuandoPrueba] = await Promise.all(
+      [miniatura, vista, prueba].map(cuando),
+    )
+
     salida.push({
       numero,
       nombre,
@@ -114,9 +128,14 @@ async function listarEpisodios() {
       pasos: {
         transcripcion: await existe(path.join(carpeta, 'transcripcion.txt')),
         subtitulos: await existe(path.join(carpeta, 'subtitulos.srt')),
-        miniatura: await existe(miniatura),
-        miniaturaProbada: await existe(miniatura.replace(/\.jpg$/, '_PRUEBA.jpg')),
+        miniatura: cuandoMiniatura > 0,
+        miniaturaProbada: pruebaVigente(cuandoPrueba, cuandoMiniatura),
         publicacion: Boolean(datosPublicacion),
+      },
+      imagenes: {
+        miniatura: cuandoMiniatura || null,
+        vista: cuandoVista || null,
+        prueba: cuandoPrueba || null,
       },
       rutas: { carpeta, miniatura, publicacion },
       titulo: datosPublicacion?.titulo || null,
@@ -208,6 +227,28 @@ export async function GET(request, { params }) {
 
   if (accion === 'tareas') {
     return json({ ok: true, tareas: [...tareas.values()].slice(-12) })
+  }
+
+  /* La imagen, para poder verla en la pantalla sin abrir el Finder.
+     🔴 El navegador NO manda una ruta: manda qué episodio y cuál de las tres imágenes.
+     El nombre del archivo se arma acá, igual que los argumentos de los programas. */
+  if (accion === 'imagen') {
+    const q = new URL(request.url).searchParams
+    const episodios = await listarEpisodios()
+    const ep = episodios.find((e) => e.nombre === q.get('episodio'))
+    if (!ep) return noExiste()
+
+    const CUALES = {
+      miniatura: ep.rutas.miniatura,
+      vista: ep.rutas.miniatura.replace(/\.jpg$/, '_VISTA.jpg'),
+      prueba: ep.rutas.miniatura.replace(/\.jpg$/, '_PRUEBA.jpg'),
+    }
+    const archivo = CUALES[q.get('cual')]
+    if (!archivo || !(await existe(archivo))) return noExiste()
+
+    return new Response(await readFile(archivo), {
+      headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' },
+    })
   }
 
   return noExiste()

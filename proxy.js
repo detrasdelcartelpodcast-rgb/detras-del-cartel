@@ -39,60 +39,17 @@
 ============================================================================ */
 
 import { NextResponse } from 'next/server'
+import { construirCsp } from './lib/csp.js'
 
-const SUPABASE = 'https://wdvvsrikmyorfiimqrkk.supabase.co'
-
-/* 🔴 LAS DOS ÚNICAS LÍNEAS QUE SE AFLOJAN TRABAJANDO, Y POR QUÉ.
-
-   La barra de desarrollo muestra la vista de tablet y de celular metiendo la propia página
-   dentro de un marco (un iframe a `/?simulating=true`). Dos reglas de la CSP lo prohíben:
-   `frame-src`, que dice qué se puede meter en un marco, y `frame-ancestors`, que dice quién
-   puede meter a esta página en uno. En producción las dos están cerradas a propósito —es la
-   defensa contra que alguien monte esta web dentro de la suya para engañar a un visitante— y
-   así se quedan.
-
-   ⚠️ Esto NO existía antes de la migración y por eso apareció recién ahora: con Vite las
-   cabeceras vivían en `vercel.json`, así que **sólo regían en producción** y el servidor de
-   desarrollo no tenía ninguna. Al traerlas a `next.config.mjs` y acá —para que lo que se ve
-   trabajando sea lo que sale publicado— el simulador se quedó sin marco: apretabas tablet o
-   celular y no pasaba nada (Vic, 11-10-2026).
-
-   La diferencia se decide por `NODE_ENV`, que es lo mismo que apaga el botón de publicar. En la
-   web publicada estas dos líneas valen `https://www.youtube-nocookie.com` y `'none'`, sin
-   excepción. */
+/* 🔴 El TEXTO de la cabecera está en `lib/csp.js`, con el porqué de cada línea que se
+   afloja trabajando. Se separó para poder probarlo solo, sin levantar el servidor:
+   `npm run probar` comprueba que en producción esas líneas siguen cerradas. */
 const EN_DESARROLLO = process.env.NODE_ENV !== 'production'
 
 export default function proxy(request) {
   // 16 bytes al azar del generador criptográfico del sistema, en base64.
   const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))
-
-  const csp = [
-    "default-src 'self'",
-    "img-src 'self' data:",
-    // Las hojas de estilo sí llevan 'unsafe-inline', igual que hoy en producción:
-    // Tailwind y React escriben estilos dentro del HTML y un estilo no ejecuta nada.
-    "style-src 'self' 'unsafe-inline'",
-    /* 🔴 `unsafe-eval` SÓLO trabajando. React lo necesita en modo desarrollo para armar el
-       visor de errores —«React requires eval() in development mode… React will never use
-       eval() in production mode», dice el propio aviso—. Sin esto, cuando hay un error de
-       verdad, en vez del error se ve una queja de seguridad y el error real queda tapado:
-       pasó el 11-10-2026 con un `faltaPaso is not defined`.
-       En la web publicada NO va, y ahí es donde importa. */
-    // https://challenges.cloudflare.com: el widget de Turnstile (anti-spam del formulario,
-    // 28-11-2026). Necesita permiso para cargar SU script y para abrir SU iframe del desafío.
-    EN_DESARROLLO
-      ? `script-src 'self' 'unsafe-eval' 'nonce-${nonce}' https://challenges.cloudflare.com`
-      : `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com`,
-    `connect-src 'self' ${SUPABASE}`,
-    EN_DESARROLLO
-      ? "frame-src 'self' https://www.youtube-nocookie.com https://challenges.cloudflare.com"
-      : 'frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com',
-    "object-src 'none'",
-    "base-uri 'self'",
-    // El salto a Google del login del buzón sale por acá.
-    "form-action 'self' https://accounts.google.com",
-    EN_DESARROLLO ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
-  ].join('; ')
+  const csp = construirCsp({ nonce, enDesarrollo: EN_DESARROLLO })
 
   // Se manda en el PEDIDO para que Next lo lea y firme sus scripts con él...
   const cabeceras = new Headers(request.headers)

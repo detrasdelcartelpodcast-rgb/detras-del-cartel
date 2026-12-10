@@ -102,7 +102,13 @@ export function UltimoEpisodio({ estado, episodios, activo, canalUrl }) {
   const etiqueta = `${esUltimo ? 'ÚLTIMO EPISODIO' : 'EPISODIO'}${numero ? ` · Nº ${numero}` : ''}`;
 
   return (
-    <section id="episodio" className="rounded-3xl bg-card2 border border-amber-500/20 p-4 md:p-8 shadow-2xl space-y-4">
+    /* 🔴 EN ESCRITORIO LA TARJETA SE SALE DEL ANCHO DE LA PÁGINA (Vic, 10-12-2026, «yo lo
+       haría ahora que no hay tráfico»). El resto del sitio vive en `max-w-4xl`, y ahí el
+       reproductor quedaba en 764 px: YouTube sirve la resolución SEGÚN EL TAMAÑO DEL CUADRO,
+       así que a ese ancho manda 480p y el video se ve blando aunque el original sea 1080p.
+       Con la tarjeta más ancha el reproductor pasa de 764 a ~1100 px y YouTube sube la
+       calidad solo. En el celular no cambia nada: ahí ya ocupa casi toda la pantalla. */
+    <section id="episodio" className="rounded-3xl bg-card2 border border-amber-500/20 p-4 md:p-6 shadow-2xl space-y-4 lg:-mx-16 xl:-mx-24">
       <span className="text-[10px] md:text-xs font-mono text-accent font-bold uppercase tracking-widest block px-1">
         {etiqueta}
       </span>

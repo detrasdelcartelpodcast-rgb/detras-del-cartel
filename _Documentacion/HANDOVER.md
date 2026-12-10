@@ -1,3 +1,23 @@
+## 👁️ 10-12-2026 (tarde, después de que Vic probara el panel) — LAS MINIATURAS SE VEN EN LA APP
+
+Vic apretó «Miniatura», se generaron **dos archivos** y la pantalla no mostraba ninguno:
+*«no entiendo esto, ¿tiene preview?»*. Tenía razón: el panel corría las herramientas pero no
+enseñaba el resultado. Arreglado (commit `7430ceb`):
+
+- **Las tres imágenes del capítulo se ven en su tarjeta y en grande con un clic**: la miniatura
+  que se sube, la hoja de control (la misma al tamaño chico real) y la prueba en los 8 lugares.
+- **Botones numerados 1 · Fondo → 2 · Miniatura → 3 · Probar**, y el pie dice qué deja cada paso.
+- **El semáforo «Probada» ahora se apaga** si la miniatura se rehízo después de la prueba.
+  Es lo que le estaba pasando al CAP 01 y la pantalla seguía diciendo que estaba probada.
+
+🔴 **Dato para el que toque la CSP:** `lib/csp.js` permite `blob:` en `img-src` **sólo
+trabajando**, porque la vista previa se muestra desde la memoria del navegador (el permiso
+viaja en una cabecera y `<img>` no manda cabeceras). **En producción la cabecera quedó
+idéntica**, y hay una prueba que lo comprueba. La CSP ya no está escrita dentro de `proxy.js`:
+se mudó a `lib/csp.js` para poder probarla sin levantar el servidor. `npm run probar` → 37 OK.
+
+---
+
 ## 🎬 10-12-2026 (tarde) — PANTALLA DE EPISODIOS, MINIATURAS POR CÓDIGO Y LA ZONA SEGURA DEL REPRODUCTOR
 
 Trabajo hecho de forma autónoma, con Vic fuera. Detalle completo en `MODULO_EPISODIOS.md` §9 y §10.

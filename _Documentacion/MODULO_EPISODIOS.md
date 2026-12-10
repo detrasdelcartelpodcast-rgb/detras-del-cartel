@@ -246,14 +246,32 @@ ilimitada"*): se lee la carpeta de iCloud; si mañana hay 40 capítulos, salen 4
 Por cada capítulo: peso, duración real, y cinco semáforos — transcripción · subtítulos ·
 miniatura · probada · publicación — más si ya está en el canal (cruza el feed de YouTube).
 
-| Botón | Qué corre | Cuánto tarda |
-|---|---|---|
-| **Transcribir** | `tools/transcribir-episodio.py` (mlx-whisper local) | minutos; la pantalla muestra el avance |
-| **Fondo** (con el dato y la frase) | `tools/fondo-miniatura.py` | instantáneo |
-| **Miniatura** | `tools/miniatura-episodio.py` | ~20 s (recorta a los dos con RVM) |
-| **Probar en todas** | `tools/prueba-miniatura.py` | instantáneo |
-| **Borrador de publicación** | `tools/publicacion-episodio.py` | instantáneo |
-| **Subir a YouTube** | abre YouTube Studio | a mano |
+| Botón | Qué corre | Qué deja | Cuánto tarda |
+|---|---|---|---|
+| **Transcribir** | `tools/transcribir-episodio.py` (mlx-whisper local) | `transcripcion.txt` + `subtitulos.srt` | minutos; la pantalla muestra el avance |
+| **1 · Fondo** (con el dato y la frase) | `tools/fondo-miniatura.py` | `_fuentes/FONDO_EPNN.png` | instantáneo |
+| **2 · Miniatura** | `tools/miniatura-episodio.py` | **dos archivos**: `MINIATURA_CAPNN.jpg` (la que se sube) y `…_VISTA.jpg` (hoja de control: la misma grande y, abajo, al tamaño real de 360 px) | ~20 s (recorta a los dos con RVM) |
+| **3 · Probar en todas** | `tools/prueba-miniatura.py` | `…_PRUEBA.jpg`: la miniatura metida en los 8 lugares donde se ve | instantáneo |
+| **Borrador de publicación** | `tools/publicacion-episodio.py` | `publicacion.json` | instantáneo |
+| **Subir a YouTube** | abre YouTube Studio | — | a mano |
+
+### 🔴 Las tres imágenes se miran EN LA APP (10-12-2026)
+Vic apretó «Miniatura», se generaron dos archivos y no vio ninguno: *«pensando que iba a
+haber algo y veo que se generaron dos cosas, no sé cómo funciona, ¿tiene preview?»*. Las tres
+imágenes se ven ahora en la tarjeta del capítulo, y en grande con un clic. Nada de abrir el
+Finder (es la misma regla que en Estrategia: lo que hay que revisar se mira dentro de la app).
+
+Dos cosas que hubo que resolver para que se vean, y que conviene saber antes de tocarlo:
+- **Las miniaturas no están en la web**, viven en iCloud. Las sirve `GET imagen?episodio=&cual=`
+  de la API local, con los mismos candados que el resto: del navegador sólo viaja **qué**
+  episodio y **cuál** de las tres; el nombre del archivo se arma en el servidor.
+- **El permiso viaja en una cabecera y `<img>` no manda cabeceras**, así que la imagen se trae
+  por fetch y se muestra desde la memoria del navegador: una dirección `blob:`. La CSP la
+  bloqueaba y la vista previa quedaba en gris. `lib/csp.js` permite `blob:` **sólo trabajando**;
+  en producción la cabecera queda idéntica y hay una prueba que lo comprueba (`npm run probar`).
+
+El semáforo **Probada** se apaga si la miniatura se rehízo después de la última prueba: antes
+decía «probada» una imagen que ya no era la que se iba a subir.
 
 Aparte, fuera de la pantalla: `tools/calco-reproductor.mjs` + `tools/calco-restar.py` rehacen
 el calco del reproductor de YouTube. **Sólo hace falta si YouTube cambia el reproductor.**

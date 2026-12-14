@@ -85,6 +85,8 @@ PERMISOS = [
     'https://www.googleapis.com/auth/youtube.upload',
     'https://www.googleapis.com/auth/youtube',
     'https://www.googleapis.com/auth/youtube.force-ssl',
+    # 14-12-2026: retención y tiempo visto por episodio (YouTube Analytics, solo lectura). Lo usa lib/reels.js → traerYouTube.
+    'https://www.googleapis.com/auth/yt-analytics.readonly',
 ]
 
 

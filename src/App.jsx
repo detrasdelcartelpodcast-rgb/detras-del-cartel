@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Play, Pause, RotateCcw, RotateCw, Share2, Radio, CheckCircle2, Send, ChevronRight, ShieldCheck, TrendingUp, Compass, Users, MessageSquare, Volume2, Clock, Headphones, HelpCircle, Lock, Briefcase } from 'lucide-react';
 import DetrasDelCartelLogo from './DetrasDelCartelLogo';
+import { evento } from './medicion'; // 14-12-2026: visitas y clics al buzón, con su origen
 import Construccion from './Construccion';
 import ThemeToggle from './ThemeToggle';
 import { useEpisodios, UltimoEpisodio, EpisodiosAnteriores } from './Episodios';
@@ -346,6 +347,14 @@ export default function DetrasDelCartelLanding() {
      🔴 El valor de ?produccion se lee en un efecto y no al renderizar: en Next el primer
      render ocurre en el servidor, donde no hay URL del navegador que consultar. */
   const [verProduccion, setVerProduccion] = useState(false);
+  // 14-12-2026: medición propia (src/medicion.js). Una «visita» por sesión y un «clic_consulta»
+  // cuando alguien toca cualquier enlace al buzón (#buzon). Sin cookies ni IP.
+  useEffect(() => {
+    evento('visita');
+    const alBuzon = (e) => { const a = e.target && e.target.closest ? e.target.closest('a[href*="#buzon"]') : null; if (a) evento('clic_consulta'); };
+    document.addEventListener('click', alBuzon);
+    return () => document.removeEventListener('click', alBuzon);
+  }, []);
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') {
       setVerProduccion(new URLSearchParams(window.location.search).has('produccion'));

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
 import { Send, Check, Loader2, ShieldCheck, ChevronDown } from 'lucide-react';
 import { PAISES, PAIS_POR_DEFECTO, armarTelefono, telefonoValido } from '../lib/telefono';
+import { evento, origenTexto } from './medicion'; // 14-12-2026: medición propia (src/medicion.js)
 
 /* 🔴 Cloudflare Turnstile (28-11-2026): el campo trampa (`web`) y el cronómetro (`demora`) de
    más abajo los lee y los manda el propio navegador — cualquiera que abra las herramientas de
@@ -122,6 +123,8 @@ export default function Formulario({ config }) {
           telefono: armarTelefono(datos.pais, datos.telefono),
           zona: datos.zona,
           permiso_uso: datos.permiso_uso === 'on',
+          // De dónde llegó (utm o sitio que la mandó). En las anónimas el servidor y la base lo borran igual.
+          origen: tipo === 'anonimo' ? null : origenTexto(),
           web: datos.web, // trampa para robots: tiene que llegar vacío
           demora: Date.now() - abierto.current,
           turnstileToken: datos['cf-turnstile-response'], // lo valida el servidor, no el navegador
@@ -130,6 +133,7 @@ export default function Formulario({ config }) {
       const respuesta = await r.json();
       if (!r.ok || !respuesta.ok) throw new Error(respuesta.error || 'No pudimos guardarlo.');
       setListo(tipo);
+      evento('consulta_enviada');
     } catch (e) {
       setError(e.message);
     }
@@ -166,7 +170,7 @@ export default function Formulario({ config }) {
   }
 
   return (
-    <form ref={caja} onSubmit={enviar} className="bg-card border border-line/5 rounded-3xl p-5 md:p-7 space-y-5">
+    <form ref={caja} onSubmit={enviar} onFocus={() => evento('clic_consulta')} className="bg-card border border-line/5 rounded-3xl p-5 md:p-7 space-y-5">
       <fieldset className="space-y-3">
         <legend className="text-[13px] font-bold text-fg mb-3">¿Cómo preferís que lo tratemos?</legend>
         <div className="grid md:grid-cols-3 gap-2.5">

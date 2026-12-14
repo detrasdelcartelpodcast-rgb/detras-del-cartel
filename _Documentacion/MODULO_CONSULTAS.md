@@ -470,3 +470,7 @@ el día correcto —incluidas las 20:30 y las 23:30, que eran las que se pasaban
    desarrollo para armarlo; la regla se lo prohibía, así que en vez del error de verdad se veía
    una queja de seguridad. Habilitado **sólo en desarrollo** (`proxy.js`); en la web publicada
    sigue prohibido, verificado en las dos.
+
+
+## 🧹 12-12-2026 — Las 2 consultas de prueba del 11-10 quedaron en la papelera
+Por pedido de Vic se marcaron `borrada=true` (con `borrada_en` 12-12 16:42 UTC; NO es un DELETE: se recuperan desde la papelera de `/consultas`) las dos únicas consultas de la tabla, ambas del 11-10: «Tengo publicada mi casa hace 180 dias» (16:20) y «Tengo un departamento vacio de mis padres… sucesion» (16:23). Verificado: la tabla sigue con 2 filas, las dos con `borrada=true`. Antes de eso no había consultas nuevas desde el 11-12. Hoy el buzón no tiene consultas activas.

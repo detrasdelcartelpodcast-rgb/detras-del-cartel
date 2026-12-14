@@ -17,3 +17,7 @@ next-env.d.ts
 
 # Nota del próximo deploy (la escribe Claude; se consume al publicar)
 .deploy-siguiente.json
+
+# Reels del podcast (11-12-2026): copias .bak y cola local; nada de esto se sube.
+_respaldos_local/
+datos-reels/

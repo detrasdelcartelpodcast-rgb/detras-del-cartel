@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Monitor, Smartphone, Tablet, RotateCcw, GripVertical } from 'lucide-react';
 import Publicar from './Publicar.jsx';
 import Episodios from './Episodios.jsx';
-import Reels from './Reels.jsx';
 
 /* ==========================================================================
    SIMULADOR DE DISPOSITIVOS — SOLO DESARROLLO (localhost)
@@ -80,8 +79,6 @@ function Toolbar({ device, setDevice, landscape, setLandscape }) {
       </button>
       <div className="w-px h-8 bg-gray-700" />
       <Episodios />
-      <div className="w-px h-8 bg-gray-700" />
-      <Reels />
       <div className="w-px h-8 bg-gray-700" />
       <Publicar />
     </div>
